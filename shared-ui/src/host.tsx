@@ -122,6 +122,12 @@ export interface HostServices {
    * has no staging/live split for free users (self-hosted WordPress).
    */
   stagingTrial?: boolean
+  /**
+   * The platform's own id for the person using the editor (Framer user id,
+   * …), sent hashed with a new guest key so a reinstall gets the same guest
+   * back (plan §5 item 2). Omit where there is none.
+   */
+  identitySignal?: () => Promise<string | null>
   /** Override the shared License panel (rarely needed; defaults to `LicensePanel`). */
   LicensePanel?: ComponentType<{ m: ConsentfulModel }>
 

@@ -77,6 +77,34 @@ function store(): Storage | null {
 }
 
 /** Anonymous id of this editor install (per browser), created on first use. */
+/**
+ * Coarse device fingerprint for the guest identity (plan §5 item 2): a hash
+ * of stable, non-identifying browser traits. The server only trusts it
+ * together with the IP, and stores a salted hash of it.
+ */
+export async function deviceSignal(): Promise<string | null> {
+  try {
+    const n = typeof navigator !== "undefined" ? navigator : null
+    const scr = typeof screen !== "undefined" ? screen : null
+    const parts = [
+      n?.userAgent,
+      n?.language,
+      (n?.languages ?? []).join(","),
+      n?.hardwareConcurrency,
+      (n as { deviceMemory?: number } | null)?.deviceMemory,
+      n?.platform,
+      scr ? `${scr.width}x${scr.height}x${scr.colorDepth}` : "",
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+    ].join("|")
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(parts))
+    return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("").slice(0, 40)
+  } catch {
+    return null
+  }
+}
+
+export type GuestSignals = { platformUser?: string | null; device?: string | null }
+
 export function getInstallId(): string {
   const s = store()
   const existing = s?.getItem(INSTALL_KEY)
@@ -139,7 +167,8 @@ export function createAccountClient(deps: AccountClientDeps = {}) {
   }
 
   return {
-    guest: (platform: string) => call<AccountStatus & { created: boolean }>("/guest", { installId: getInstallId(), platform }),
+    guest: (platform: string, signals?: GuestSignals) =>
+      call<AccountStatus & { created: boolean }>("/guest", { installId: getInstallId(), platform, ...(signals ? { signals } : {}) }),
     status: (licenseKey: string) => call<AccountStatus>("/status", { licenseKey }),
     plans: () => call<PlansResponse>("/plans"),
     startEmail: (licenseKey: string, email: string) => call<{ sent: boolean; email: string }>("/email/start", { licenseKey, email }),

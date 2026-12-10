@@ -28,6 +28,7 @@ import {
   readAccountKey,
   saveAccountKey,
   type AccountClient,
+  deviceSignal,
   type AccountStatus,
 } from "./account-client"
 
@@ -213,9 +214,14 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
 
   const ensureKey = useCallback(async () => {
     if (keyRef.current) return keyRef.current
-    const s = await client.guest(platform)
+    // Guest identity across reinstalls (plan §5 item 2): platform user id + device.
+    const [platformUser, device] = await Promise.all([
+      host.identitySignal ? host.identitySignal().catch(() => null) : Promise.resolve(null),
+      deviceSignal(),
+    ])
+    const s = await client.guest(platform, { platformUser, device })
     return adopt(s).licenseKey
-  }, [client, platform, adopt])
+  }, [client, platform, adopt, host])
 
   const refresh = useCallback(async () => {
     const k = keyRef.current

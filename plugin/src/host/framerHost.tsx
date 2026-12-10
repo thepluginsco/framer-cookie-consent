@@ -28,6 +28,7 @@ import {
   type HostServices,
 } from "@framer-cookie-consent/shared-ui"
 import { RUNTIME_INTEGRITY, parse } from "@framer-cookie-consent/shared"
+import { framer } from "@framer/plugin"
 
 import {
   loadConfigString,
@@ -228,6 +229,12 @@ export const framerHost: HostServices = {
   requireActivation: false,
   // Upgrade, sign-in and checkout inside the plugin; "Go live" prompt; funnel events.
   inPluginAccount: true,
+  // Guest identity across reinstalls (plan §5 item 2).
+  identitySignal: () =>
+    framer
+      .getCurrentUser()
+      .then((u) => (u && typeof u.id === "string" ? u.id : null))
+      .catch(() => null),
   PublishAction: FramerPublishAction,
   publisher: framerPublisher,
 }
