@@ -12,6 +12,7 @@
 import { useCallback, useMemo } from "react"
 
 import { useOptionalHost } from "./host"
+import { findBannerTheme } from "@framer-cookie-consent/shared"
 import { useSettingsContext } from "./settings-context"
 import {
   applyPlanLimits,
@@ -630,6 +631,8 @@ export interface ConsentfulModel {
   toggleCat: (id: string) => void
   deleteCat: (id: string) => void
   addPreset: (id: string) => void
+  /** Apply a gallery theme (Tier C #11): colours, corners, font, layout, position. */
+  applyTheme: (id: string) => void
   createCategory: (draft: { name: string; desc: string; signals: string[]; required: boolean }) => void
   /* script ops */
   deleteScript: (index: number) => void
@@ -832,6 +835,19 @@ export function useConsentful(): ConsentfulModel {
     [setCategories],
   )
 
+  const applyTheme = useCallback(
+    (id: string) => {
+      const t = findBannerTheme(id)
+      if (!t) return
+      update((prev) => ({
+        ...prev,
+        theme: { ...prev.theme, accent: t.accent, mode: t.mode, borderRadius: t.borderRadius, fontFamily: t.fontFamily },
+        banner: { ...prev.banner, layout: t.layout, position: t.position, overlay: t.overlay },
+      }))
+    },
+    [update],
+  )
+
   const addPreset = useCallback(
     (id: string) => {
       const preset = PRESETS[id]
@@ -1020,6 +1036,7 @@ export function useConsentful(): ConsentfulModel {
     toggleCat,
     deleteCat,
     addPreset,
+    applyTheme,
     createCategory,
     deleteScript,
     createScript,

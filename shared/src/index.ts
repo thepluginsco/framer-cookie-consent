@@ -26,6 +26,7 @@
  *     derived from the same config the banner runs on — Termly's wedge, ∅-infra).
  */
 export * from './config-schema.js';
+export * from './banner-themes.js';
 export * from './locale-packs.js';
 export * from './locale-pack-data.js';
 export * from './ab-test.js';

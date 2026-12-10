@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react"
 import type { CSSProperties } from "react"
 
-import { PORTAL_API_BASE, parse, WORDPRESS_PRO_URL, isPlaceholderLink, isPublicHttpsUrl, isSafeLink, upgradeLink, packCategory, packText, buildEmbedSnippet, generateCookiePolicy, generatePrivacyPolicy, auditAccessibility, generateAccessibilityReport, buildAccessibilityBadge, type EmbedForm, type A11yStatus, type ShowRegion } from "@framer-cookie-consent/shared"
+import { PORTAL_API_BASE, parse, WORDPRESS_PRO_URL, isPlaceholderLink, isPublicHttpsUrl, isSafeLink, upgradeLink, packCategory, packText, buildEmbedSnippet, generateCookiePolicy, generatePrivacyPolicy, auditAccessibility, generateAccessibilityReport, buildAccessibilityBadge, BANNER_THEMES, type BannerTheme, type EmbedForm, type A11yStatus, type ShowRegion } from "@framer-cookie-consent/shared"
 import { useHost, useOptionalHost } from "./host"
 import { useAccount } from "./account/account-context"
 import { GoLiveNotice } from "./account/GoLiveNotice"
@@ -1102,12 +1102,85 @@ const POS_OPTS: Array<[string, string]> = [
   ["center", "Center"],
 ]
 
+/** Mini banner preview for a gallery card. */
+function ThemeThumb({ t }: { t: BannerTheme }) {
+  const dark = t.mode === "dark"
+  const page = dark ? "#1f2430" : "#eef0f3"
+  const panel = dark ? "#0f131a" : "#ffffff"
+  const line = dark ? "rgba(255,255,255,.28)" : "rgba(16,24,40,.16)"
+  const r = Math.min(t.borderRadius, 10) / 2
+  const box: CSSProperties =
+    t.layout === "bar"
+      ? { left: 0, right: 0, bottom: 0, height: "34%", borderRadius: 0 }
+      : t.layout === "modal"
+        ? { left: "22%", right: "22%", top: "24%", height: "52%", borderRadius: r }
+        : {
+            bottom: "8%",
+            height: "40%",
+            width: "52%",
+            borderRadius: r,
+            ...(t.position === "bottom-right" ? { right: "6%" } : t.position === "bottom-center" ? { left: "24%" } : { left: "6%" }),
+          }
+  return (
+    <div style={{ position: "relative", height: 58, background: page, borderRadius: T.rSm, overflow: "hidden" }}>
+      {t.overlay ? <div style={{ position: "absolute", inset: 0, background: "rgba(16,24,40,.28)" }} /> : null}
+      <div style={{ position: "absolute", background: panel, boxShadow: "0 1px 3px rgba(16,24,40,.18)", padding: 5, boxSizing: "border-box", display: "flex", flexDirection: "column", justifyContent: "space-between", fontFamily: t.fontFamily, ...box }}>
+        <div style={{ height: 3, width: "70%", background: line, borderRadius: 2 }} />
+        <div style={{ display: "flex", gap: 3, justifyContent: "flex-end" }}>
+          <div style={{ height: 5, width: 12, borderRadius: r / 2, background: line }} />
+          <div style={{ height: 5, width: 12, borderRadius: r / 2, background: t.accent }} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Theme gallery (plan Tier C #11): one click sets the whole look. */
+function ThemeGallery({ m }: { m: ConsentfulModel }) {
+  const { cfg } = m
+  const active = BANNER_THEMES.find(
+    (t) =>
+      t.accent.toLowerCase() === cfg.accent.toLowerCase() &&
+      t.layout === cfg.layout &&
+      t.position === cfg.position &&
+      t.borderRadius === cfg.radius &&
+      t.mode === cfg.theme,
+  )?.id
+  return (
+    <Card>
+      <Eyebrow style={{ marginBottom: 4 }}>Theme gallery</Eyebrow>
+      <div style={{ fontSize: 11.5, color: T.ink3, marginBottom: 11, lineHeight: 1.45 }}>
+        Start from a complete look, then fine-tune it below. Your wording and categories stay as they are.
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+        {BANNER_THEMES.map((t) => {
+          const on = active === t.id
+          return (
+            <div
+              key={t.id}
+              role="button"
+              aria-pressed={on}
+              title={t.description}
+              onClick={() => m.applyTheme(t.id)}
+              style={{ cursor: "pointer", padding: 6, borderRadius: T.rMd, border: on ? `1.5px solid ${t.accent}` : `1px solid ${T.border}`, transition: "border-color .15s" }}
+            >
+              <ThemeThumb t={t} />
+              <div style={{ fontSize: 11.5, marginTop: 6, color: on ? T.ink : T.ink2, fontWeight: on ? 700 : 600 }}>{t.name}</div>
+            </div>
+          )
+        })}
+      </div>
+    </Card>
+  )
+}
+
 export function StylePanel({ m }: { m: ConsentfulModel }) {
   const { cfg } = m
   const A = cfg.accent // banner accent — legitimately used to preview banner colour
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <ProLock locked={!m.canUsePro} note="The free plan publishes the standard bottom-bar design. Themes, colours, layouts and corner styles are part of paid plans.">
+      <ThemeGallery m={m} />
       <Card>
         <Eyebrow style={{ marginBottom: 11 }}>Theme</Eyebrow>
         <Segmented
