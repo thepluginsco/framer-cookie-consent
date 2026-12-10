@@ -513,7 +513,7 @@ export function ConsentfulShell() {
     </div>
   )
   // `host` is fixed for the app's lifetime, so the provider never mounts/unmounts.
-  return host.inPluginAccount ? <AccountProvider lic={lic}>{app}</AccountProvider> : app
+  return host.inPluginAccount ? <AccountProvider lic={lic} platform={host.accountPlatform ?? "framer"}>{app}</AccountProvider> : app
 }
 
 /** Sidebar upgrade card: opens the in-plugin upgrade sheet where there is one. */

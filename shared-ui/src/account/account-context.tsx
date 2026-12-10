@@ -312,6 +312,16 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
     lsSet(LIMIT_SEEN_KEY, mark)
     track("limit_reached", { reason: "live_domain", source: "plugin" })
     openUpgrade("live_domain_detected")
+    // Plan §18 F6: the 14-day live trial is counted from a free seat on the
+    // live domain. A keyless site has no seat, so give it a free (guest) key
+    // and activate it here once; the server then serves the basic banner on
+    // the live domain for the trial. A site with any key already is left alone.
+    if (lic && !lic.key && lic.status !== "validating") {
+      void ensureKey()
+        .then((k) => lic.enterKey(k))
+        .then(() => track("trial_started", { days: 14, trigger: "live_domain", kind: "live_trial" }))
+        .catch(() => {})
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveDomain])
 

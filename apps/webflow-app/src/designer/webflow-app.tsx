@@ -265,6 +265,13 @@ const webflowHost: HostServices = {
   footerNote: `runtime ${RUNTIME_VERSION} · jsDelivr`,
   publishSubtitle: "Connect your Webflow site, then publish the banner into its custom code from here.",
   showLicenseTab: true,
+  // Plan portfolio C1 / §15 L6 (10 Dec): the Framer flow on Webflow. Free opens
+  // without a key and runs on *.webflow.io; upgrade, sign-in and checkout
+  // happen inside the panel, and a live custom domain gets the 14-day live
+  // trial + the upgrade sheet.
+  requireActivation: false,
+  inPluginAccount: true,
+  accountPlatform: "webflow",
   PublishAction: WebflowPublishAction,
   publisher: webflowPublisher,
 }

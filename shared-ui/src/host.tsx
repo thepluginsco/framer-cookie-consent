@@ -99,10 +99,16 @@ export interface HostServices {
   /**
    * In-plugin accounts (plan §15 N4/N5): upgrade, sign-in and checkout inside
    * the editor, the "Go live" prompt for a live domain on Free, and funnel
-   * events. Framer only for now (it opens without a key, `requireActivation:
-   * false`); other hosts keep the paste-a-key flow.
+   * events. Framer and Webflow (plan §18 / portfolio C1, 10 Dec); both open
+   * without a key (`requireActivation: false`). Other hosts keep the
+   * paste-a-key flow.
    */
   inPluginAccount?: boolean
+  /**
+   * Platform name sent with account events and guest keys ("framer",
+   * "webflow", …). Defaults to "framer".
+   */
+  accountPlatform?: string
   /** Override the shared License panel (rarely needed; defaults to `LicensePanel`). */
   LicensePanel?: ComponentType<{ m: ConsentfulModel }>
 
