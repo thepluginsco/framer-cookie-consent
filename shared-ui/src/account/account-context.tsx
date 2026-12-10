@@ -54,6 +54,14 @@ export interface AccountApi {
   ensureKey: () => Promise<string>
   startEmail: (email: string) => Promise<void>
   verifyEmail: (email: string, code: string) => Promise<AccountStatus>
+  /**
+   * Sign in with Google (or any portal sign-in) through a browser tab: device
+   * pairing, plan §4.3 X1. Resolves with the new status, or null if declined,
+   * expired or cancelled. `pairing` holds the code to show while waiting.
+   */
+  signInWithBrowser: () => Promise<AccountStatus | null>
+  cancelBrowserSignIn: () => void
+  pairing: { code: string } | null
   /** Start a Dodo checkout in a new tab and begin polling for the payment. */
   checkout: (planSlug: string) => Promise<void>
   /** Stop waiting for a payment (user closed the sheet). */
@@ -236,6 +244,54 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
     [client, ensureKey, adopt],
   )
 
+  /* ---- device pairing (Google etc. in the browser) ------------------------- */
+  const [pairing, setPairing] = useState<{ code: string } | null>(null)
+  const pairRun = useRef(0)
+  const cancelBrowserSignIn = useCallback(() => {
+    pairRun.current += 1
+    setPairing(null)
+  }, [])
+  const signInWithBrowser = useCallback(async (): Promise<AccountStatus | null> => {
+    const run = ++pairRun.current
+    const k = await ensureKey()
+    track("signin_started", { method: "pairing", from: upgrade.from || "license" })
+    // Open the tab inside the click so popup blockers allow it.
+    const tab = window.open("about:blank", "_blank")
+    let start: Awaited<ReturnType<AccountClient["pairStart"]>>
+    try {
+      start = await client.pairStart(k, platform)
+    } catch (e) {
+      tab?.close()
+      throw e
+    }
+    if (tab) tab.location.href = start.url
+    else window.open(start.url, "_blank", "noopener,noreferrer")
+    setPairing({ code: start.code })
+    const until = Date.now() + start.expiresIn * 1000
+    const wait = Math.max(2, start.interval) * 1000
+    try {
+      while (run === pairRun.current && Date.now() < until) {
+        await new Promise((r) => setTimeout(r, wait))
+        if (run !== pairRun.current) return null
+        let res: Awaited<ReturnType<AccountClient["pairPoll"]>>
+        try {
+          res = await client.pairPoll(k, start.pairId)
+        } catch {
+          continue // network blip: keep waiting
+        }
+        if (res.status === "done") return adopt(res.account)
+        if (res.status !== "pending") {
+          track("signin_failed", { method: "pairing", reason: res.status })
+          return null
+        }
+      }
+      if (run === pairRun.current) track("signin_failed", { method: "pairing", reason: "expired" })
+      return null
+    } finally {
+      if (run === pairRun.current) setPairing(null)
+    }
+  }, [client, ensureKey, platform, track, upgrade.from, adopt])
+
   /* ---- checkout + polling --------------------------------------------------- */
   const poll = useRef<{ timer: ReturnType<typeof setInterval> | null; until: number }>({ timer: null, until: 0 })
   const stopPolling = useCallback(() => {
@@ -393,6 +449,9 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
     ensureKey,
     startEmail,
     verifyEmail,
+    signInWithBrowser,
+    cancelBrowserSignIn,
+    pairing,
     checkout,
     stopPolling,
     refresh,

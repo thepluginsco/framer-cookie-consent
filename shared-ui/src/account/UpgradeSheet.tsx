@@ -220,6 +220,19 @@ export function UpgradeSheet() {
       a.setStage("plans")
     })
 
+  const withBrowser = () =>
+    run(async () => {
+      const s = await a.signInWithBrowser()
+      if (!s) return
+      if (s.plan.paid) {
+        a.setStage("done")
+        return
+      }
+      // A checkout tab can't open outside a click: show the plans again.
+      setPending(null)
+      a.setStage("plans")
+    })
+
   const all = plans?.plans ?? []
   const shown = all.filter((p) => p.type === "lifetime" || (yearly ? p.interval === "year" : p.interval === "month"))
   const offer = plans?.offer?.active ? plans.offer : null
@@ -313,10 +326,31 @@ export function UpgradeSheet() {
                   ? "Your plan goes on your Consentful account, so you can use it on every site. We'll email you a 6-digit code, no password."
                   : "Already bought Consentful? Sign in with the email you paid with and your plan is applied to this site. No key to copy."}
               </div>
-              <Field value={email} onChange={setEmail} placeholder="you@company.com" inputMode="email" onEnter={() => void sendCode()} />
-              <Button variant="primary" full loading={busy} onClick={() => void sendCode()}>
-                Email me a code
-              </Button>
+              {a.pairing ? (
+                <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "center", padding: "6px 0" }}>
+                  <div style={{ fontSize: 12, color: T.ink3, lineHeight: 1.55, textAlign: "center" }}>
+                    Finish signing in in the browser tab we opened, then click Connect. Check the tab shows this code:
+                  </div>
+                  <div style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 20, fontWeight: 700, letterSpacing: "0.18em", color: T.ink }}>{a.pairing.code}</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11.5, color: T.ink4 }}>
+                    <Spinner /> Waiting for the browser…
+                  </div>
+                  <Button variant="secondary" onClick={() => a.cancelBrowserSignIn()}>
+                    Cancel
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <Button variant="secondary" full disabled={busy} onClick={() => void withBrowser()}>
+                    Continue with Google
+                  </Button>
+                  <div style={{ fontSize: 11, color: T.ink4, textAlign: "center" }}>or get a code by email</div>
+                  <Field value={email} onChange={setEmail} placeholder="you@company.com" inputMode="email" onEnter={() => void sendCode()} />
+                  <Button variant="primary" full loading={busy} onClick={() => void sendCode()}>
+                    Email me a code
+                  </Button>
+                </>
+              )}
             </>
           ) : null}
 

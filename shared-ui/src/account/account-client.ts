@@ -148,6 +148,11 @@ export function createAccountClient(deps: AccountClientDeps = {}) {
     checkout: (licenseKey: string, planSlug: string) =>
       call<{ checkoutUrl: string }>("/checkout", { licenseKey, planSlug, installId: getInstallId() }),
     portal: (licenseKey: string, path?: string) => call<{ url: string }>("/portal", { licenseKey, ...(path ? { path } : {}) }),
+    /** Device pairing (plan §4.3 X1): Google etc. via the portal in a browser tab. */
+    pairStart: (licenseKey: string, platform: string) =>
+      call<{ pairId: string; code: string; url: string; expiresIn: number; interval: number }>("/pair/start", { licenseKey, platform }),
+    pairPoll: (licenseKey: string, pairId: string) =>
+      call<{ status: "pending" | "denied" | "expired" } | { status: "done"; account: AccountStatus }>("/pair/poll", { licenseKey, pairId }),
 
     /** Fire-and-forget batch to /v1/events (never throws). */
     async sendEvents(payload: {
