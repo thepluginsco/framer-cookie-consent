@@ -55,7 +55,6 @@ declare const __CC_FREE_CORE__: boolean | undefined
 declare const __CC_WP_PRO__: boolean | undefined
 
 const FREE_CORE = typeof __CC_FREE_CORE__ !== "undefined" && __CC_FREE_CORE__
-const WP_PRO = typeof __CC_WP_PRO__ !== "undefined" && __CC_WP_PRO__
 
 function freeCore(config: CookieConsentConfig): CookieConsentConfig {
   return (typeof __CC_FREE_CORE__ !== "undefined" && __CC_FREE_CORE__)
@@ -291,10 +290,14 @@ const wordpressHost: HostServices = {
   },
   publishSubtitle: "Publish puts the banner on your site. Update or remove it any time from here.",
   showLicenseTab: true,
-  // The full plugin is gated behind activation like every other platform. The
-  // Pro add-on extends a core that already works without a key, so there only
-  // the Pro controls lock (the WordPress.org build has no license code at all).
-  requireActivation: !WP_PRO && !FREE_CORE,
+  // Plan L6 / P3 #4 (10 Dec): the builds sold from our site (full plugin and
+  // Pro add-on) open without a key, like Framer and Webflow: free on staging,
+  // the in-plugin account + upgrade sheet once the site is on a live domain.
+  // The WordPress.org build has no license or account code at all (its rules:
+  // no calls home without opt-in), so it keeps neither.
+  requireActivation: false,
+  inPluginAccount: !FREE_CORE,
+  accountPlatform: "wordpress",
   PublishAction: WordPressPublishAction,
   publisher: wordpressPublisher,
   // The credit opt-in exists only in the WordPress.org build; elsewhere the
