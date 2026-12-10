@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { mergeConfig } from '@framer-cookie-consent/shared';
 import { buildTcData, encodeTcString, installTcf, purposesFor, type TcfHandle } from '../runtime/src/tcf.ts';
-import { emitConsentChange, writeConsent } from '../runtime/src/consent-state.ts';
+import { emitConsentChange, onConsentChange, readConsent, writeConsent } from '../runtime/src/consent-state.ts';
+import { loadTcf } from '../runtime/src/tcf-loader.ts';
 
 const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const toBits = (seg: string) => [...seg].map((c) => ALPHA.indexOf(c).toString(2).padStart(6, '0')).join('');
@@ -147,5 +148,58 @@ describe('__tcfapi', () => {
     expect(document.cookie).toContain('euconsent-v2=');
     const [removed] = await call('removeEventListener', last.listenerId);
     expect(removed).toBe(true);
+  });
+});
+
+describe('TCF loader (engine ships as dist/tcf.min.js)', () => {
+  let h: TcfHandle | null = null;
+  afterEach(() => {
+    h?.uninstall();
+    h = null;
+    delete window.__tcfapi;
+    delete window.__consentfulTcf;
+    document.querySelectorAll('iframe[name="__tcfapiLocator"], script[src$="tcf.min.js"]').forEach((n) => n.remove());
+    document.cookie = 'euconsent-v2=; Max-Age=0; Path=/';
+    localStorage.clear();
+  });
+
+  const config = mergeConfig({ consentMode: { tcf: { enabled: true, cmpId: 300, vendorIds: [5] } } });
+  const state = () => readConsent(config);
+
+  it('does nothing when TCF is off', () => {
+    expect(loadTcf(mergeConfig(), 'en', state, onConsentChange, 'https://cdn.test/tcf.min.js')).toBeNull();
+    expect(window.__tcfapi).toBeUndefined();
+    expect(document.querySelector('script[src$="tcf.min.js"]')).toBeNull();
+  });
+
+  it('stubs __tcfapi, loads the engine file, then replays queued calls and buffered signals', () => {
+    h = loadTcf(config, 'en', state, onConsentChange, 'https://cdn.test/tcf.min.js');
+    const pings: unknown[] = [];
+    window.__tcfapi!('ping', 2, (d) => pings.push(d));
+    expect(pings[0]).toMatchObject({ cmpLoaded: false, cmpStatus: 'stub' });
+    const early: unknown[] = [];
+    window.__tcfapi!('getTCData', 2, (d) => early.push(d));
+    expect(early).toHaveLength(0);
+    h!.setGdprApplies(true);
+    expect(document.querySelector('iframe[name="__tcfapiLocator"]')).not.toBeNull();
+
+    const script = document.querySelector<HTMLScriptElement>('script[src="https://cdn.test/tcf.min.js"]');
+    expect(script).not.toBeNull();
+    window.__consentfulTcf = installTcf;
+    script!.onload!(new Event('load'));
+
+    expect(early[0]).toMatchObject({ cmpStatus: 'loaded', cmpId: 300 });
+    const after: unknown[] = [];
+    window.__tcfapi!('getTCData', 2, (d) => after.push(d));
+    expect(after[0]).toMatchObject({ gdprApplies: true });
+    expect(document.querySelectorAll('iframe[name="__tcfapiLocator"]')).toHaveLength(1);
+  });
+
+  it('hears consent through the runtime subscription', () => {
+    window.__consentfulTcf = installTcf;
+    h = loadTcf(config, 'en', state, onConsentChange, 'https://cdn.test/tcf.min.js');
+    emitConsentChange(writeConsent(config, { analytics: true, marketing: true }, undefined, 'accept-all'));
+    expect(h!.tcString()).toMatch(/\./);
+    expect(document.cookie).toContain('euconsent-v2=');
   });
 });

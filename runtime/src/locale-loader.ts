@@ -45,17 +45,24 @@ const RUNTIME_PATH = '/runtime/dist/consent.min.js';
  * @param selfSrc - The runtime's script URL (overridable for tests).
  */
 export function localePackUrl(code: string, selfSrc: string = SELF_SRC): string {
-  const file = `${code}.json`;
+  return runtimeAssetUrl(`locales/${code}.json`, selfSrc);
+}
+
+/**
+ * URL of a file that ships beside the runtime in `runtime/dist/` (language
+ * packs, the TCF engine), or `''` when it can't be located.
+ */
+export function runtimeAssetUrl(file: string, selfSrc: string = SELF_SRC): string {
   if (typeof __CC_SELF_HOSTED__ !== 'undefined' && __CC_SELF_HOSTED__) {
     try {
-      return selfSrc ? new URL(`locales/${file}`, selfSrc).href : '';
+      return selfSrc ? new URL(file, selfSrc).href : '';
     } catch {
       return '';
     }
   } else {
     // An `else` (not a fall-through) so the self-hosted build drops the CDN URL.
-    if (selfSrc.includes(RUNTIME_PATH)) return selfSrc.split(RUNTIME_PATH)[0] + `/runtime/dist/locales/${file}`;
-    return `https://cdn.jsdelivr.net/gh/${RUNTIME_GH_USER}/${RUNTIME_GH_REPO}@${RUNTIME_VERSION}/runtime/dist/locales/${file}`;
+    if (selfSrc.includes(RUNTIME_PATH)) return selfSrc.split(RUNTIME_PATH)[0] + `/runtime/dist/${file}`;
+    return `https://cdn.jsdelivr.net/gh/${RUNTIME_GH_USER}/${RUNTIME_GH_REPO}@${RUNTIME_VERSION}/runtime/dist/${file}`;
   }
 }
 

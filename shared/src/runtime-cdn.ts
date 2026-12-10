@@ -31,7 +31,7 @@ export const RUNTIME_GH_REPO = "framer-cookie-consent";
  * never `latest`, so jsDelivr can cache the response forever and existing sites
  * keep booting the exact runtime they were tested against.
  */
-export const RUNTIME_VERSION = "v0.1.25";
+export const RUNTIME_VERSION = "v0.1.26";
 
 /**
  * Subresource Integrity hash of the runtime bundle at {@link RUNTIME_VERSION}.
@@ -44,7 +44,7 @@ export const RUNTIME_VERSION = "v0.1.25";
  * against `runtime/dist/consent.min.js`.
  */
 export const RUNTIME_INTEGRITY =
-  "sha384-K9y8aP78vaxUG2VBJWBWxad/ztkQ60vofdjMHO/oCTYI3a3AW/3N/1XgyUPTB4h8";
+  "sha384-ZnKBxOW2aJfhcobTnBMT8AdHnK5Ri2xVdxGfaH3QWXLRSXzekiP+/BiKM4pUIVKL";
 
 /** Path to the built runtime bundle within the repo, relative to its root. */
 export const RUNTIME_BUNDLE_PATH = "runtime/dist/consent.min.js";

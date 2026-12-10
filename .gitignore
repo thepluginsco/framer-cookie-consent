@@ -14,6 +14,8 @@ runtime/dist/*
 !runtime/dist/consent.min.js
 # Built-in language packs, fetched by the runtime from the same tag.
 !runtime/dist/locales/
+# IAB TCF engine, fetched by the runtime from the same tag only when TCF is on.
+!runtime/dist/tcf.min.js
 
 # Environment & secrets
 .env

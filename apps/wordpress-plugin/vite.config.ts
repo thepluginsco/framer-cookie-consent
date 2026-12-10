@@ -32,6 +32,8 @@ function bundleRuntime(restricted: boolean): Plugin {
         // Built-in language packs, fetched by the runtime from `locales/` beside it.
         rmSync(resolve(out, "locales"), { recursive: true, force: true });
         cpSync(resolve(repo, "runtime/dist/locales"), resolve(out, "locales"), { recursive: true });
+        // IAB TCF engine, loaded by the runtime from beside it only when TCF is on.
+        copyFileSync(resolve(repo, "runtime/dist/tcf.min.js"), resolve(out, "tcf.min.js"));
         for (const image of ["logo.png", "logo-mark.png", "logo-light.png", "cookie.png", "settings-cookie.png"]) {
           const from = resolve(repo, "plugin/public", image);
           if (existsSync(from)) copyFileSync(from, resolve(out, "images", image));

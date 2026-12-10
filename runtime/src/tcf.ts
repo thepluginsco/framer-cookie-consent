@@ -215,7 +215,7 @@ export function buildTcData(
 /* -------------------------------------------------------------------------- */
 
 type Callback = (data: unknown, success: boolean) => void;
-type TcfApi = ((command: string, version: number, callback: Callback, parameter?: unknown) => void) & { a?: unknown[][] };
+export type TcfApi = ((command: string, version: number, callback: Callback, parameter?: unknown) => void) & { a?: unknown[][] };
 
 declare global {
   interface Window {
@@ -257,12 +257,16 @@ let warned = false;
 
 /**
  * Install the TCF API. Returns null when TCF is off. `language` is the banner
- * language; `getState` reads the stored decision (defaults to readConsent).
+ * language; `getState` reads the stored decision (defaults to readConsent);
+ * `subscribe` hears consent changes. The runtime passes its own two, because
+ * this engine ships as a separate file (`dist/tcf.min.js`, see tcf-loader.ts)
+ * with its own copy of the consent-state module.
  */
 export function installTcf(
   config: CookieConsentConfig,
   language: string,
   getState: () => ConsentState | null = () => readConsent(config),
+  subscribe: typeof onConsentChange = onConsentChange,
 ): TcfHandle | null {
   const tcf = config.consentMode.tcf;
   if (!tcf?.enabled || typeof window === 'undefined') return null;
@@ -379,7 +383,7 @@ export function installTcf(
 
   const existing = getState();
   if (existing) writeCookie(encodeTcString(input()), config.behavior.consentExpiryDays);
-  const off = onConsentChange(() => {
+  const off = subscribe(() => {
     writeCookie(encodeTcString(input()), config.behavior.consentExpiryDays);
     notify('useractioncomplete');
   });

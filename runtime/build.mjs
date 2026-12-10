@@ -45,11 +45,22 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
  * (provider detection + click-to-load placeholder, ~1.5 KB gzipped) brings it
  * to 73 KB. Free on preview/staging only (staging./demo. sub-domain match) plus
  * keeping grandfathered free live sites on the basic bar (v0.1.25) add ~0.2 KB
- * raw, so the ceiling became 74 KB.
+ * raw, so the ceiling became 74 KB. The 10 Dec release adds advanced Consent
+ * Mode + a server-side GTM URL, the 14-day live trial flag and the TCF stub +
+ * loader (~1.6 KB gzipped in all); the TCF engine itself ships separately as
+ * dist/tcf.min.js and loads only on sites that switch TCF on. So the ceiling
+ * became 78 KB.
  */
-const MAX_BYTES = 74 * 1024; // 74 KB (≈23 KB gzipped)
+const MAX_BYTES = 78 * 1024; // 78 KB (≈24.5 KB gzipped)
 
 const OUTFILE = join(__dirname, 'dist', 'consent.min.js');
+
+/**
+ * The IAB TCF engine (TC string encoder + full __tcfapi). Off by default, so it
+ * is NOT in the main bundle: the runtime installs a tiny stub and loads this
+ * file from beside itself only on sites that switch TCF on (see tcf-loader.ts).
+ */
+const TCF_OUTFILE = join(__dirname, 'dist', 'tcf.min.js');
 
 /**
  * The self-hosted variant shipped inside platform plugins (WordPress). Same
@@ -150,5 +161,12 @@ if (watch) {
     define: { ...options.define, __CC_SELF_HOSTED__: 'true' },
   });
   reportSize(SELF_HOSTED_OUTFILE);
+  await build({
+    ...options,
+    entryPoints: [join(__dirname, 'src', 'tcf-entry.ts')],
+    outfile: TCF_OUTFILE,
+    sourcemap: false,
+  });
+  console.log(`✔ tcf.min.js — ${kb(readFileSync(TCF_OUTFILE).byteLength)} (loaded only when TCF is on)`);
   await writeLocalePacks();
 }

@@ -14,7 +14,8 @@
 import { parse, mergeConfig, applyPlanLimits, isLocalHost, isPreviewHost, packLanguage, type CookieConsentConfig, type DeepPartial, type LocalePack } from '@framer-cookie-consent/shared';
 import { installConsentApi, readConsent, onConsentChange, type CookieConsentApi } from './consent-state.ts';
 import { bootstrapConsentDefaults, updateConsent } from './consent-mode.ts';
-import { installTcf, type TcfHandle } from './tcf.ts';
+import { loadTcf } from './tcf-loader.ts';
+import type { TcfHandle } from './tcf.ts';
 import { installScriptBlocker } from './script-blocker.ts';
 import { installEmbedBlocker } from './embed-blocker.ts';
 import {
@@ -222,7 +223,7 @@ export async function boot(): Promise<void> {
     // IAB TCF v2.3 (Tier B #7): off by default; __tcfapi must exist before ad tags run.
     let tcf: TcfHandle | null = null;
     try {
-      tcf = installTcf(config, earlyPackCode);
+      tcf = loadTcf(config, earlyPackCode, () => readConsent(config), onConsentChange);
     } catch (err) {
       logError(err, 'tcf');
     }
