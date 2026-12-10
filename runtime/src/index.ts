@@ -11,7 +11,7 @@
  * loader the Framer plugin injects.
  */
 
-import { parse, mergeConfig, isLocalHost, isPreviewHost, packLanguage, type CookieConsentConfig, type DeepPartial, type LocalePack } from '@framer-cookie-consent/shared';
+import { parse, mergeConfig, applyPlanLimits, isLocalHost, isPreviewHost, packLanguage, type CookieConsentConfig, type DeepPartial, type LocalePack } from '@framer-cookie-consent/shared';
 import { installConsentApi, readConsent, onConsentChange, type CookieConsentApi } from './consent-state.ts';
 import { bootstrapConsentDefaults, updateConsent } from './consent-mode.ts';
 import { installScriptBlocker } from './script-blocker.ts';
@@ -165,7 +165,16 @@ export async function boot(): Promise<void> {
     //     banner a visitor sees is their variant. Compliance sections are
     //     unchanged by construction (see applyVariant), so every variant is
     //     equally protective. `variantId` is null when no test is running.
-    const base = readEmbeddedConfig();
+    const embedded = readEmbeddedConfig();
+    // A free site trying Pro on staging (plan P4 #2) publishes its Pro
+    // settings marked `meta.proTrial`: they run on staging/preview hosts only.
+    // Everywhere else the free-plan limits apply from the very first step, so
+    // no Pro behaviour (auto model, geo, analytics, A/B, vendors) runs live.
+    const bootHost = typeof location !== 'undefined' ? location.hostname : '';
+    const base =
+      embedded.meta.proTrial && !isPreviewHost(bootHost)
+        ? applyPlanLimits(embedded)
+        : embedded;
     const active = resolveActiveVariant(base);
     const config = active.config;
 

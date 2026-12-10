@@ -389,6 +389,7 @@ export function ConsentfulShell() {
             <h1 style={{ fontSize: 16.5, fontWeight: 800, letterSpacing: "-.02em", margin: 0, color: T.ink }}>{title}</h1>
             <p style={{ fontSize: 12.5, color: T.ink3, margin: "3px 0 0", lineHeight: 1.45, maxWidth: 520 }}>{panelDesc}</p>
           </div>
+          {m.cfg.plan === "free" && m.canUsePro ? <TryProStrip onStop={() => m.set("tryPro", false)} /> : null}
           <div key={tab} className="cf-panel-scroll" style={{ flex: 1, overflowY: "auto", padding: "18px 22px 28px", animation: "cfPanelIn .22s ease-out" }}>
             {/* Without permission to save, every editing, saving and publishing
                 control is switched off up front (the notice above says why); the
@@ -946,6 +947,28 @@ function ProBadge() {
         <div style={{ fontSize: 12, fontWeight: 700, color: T.ink, letterSpacing: "-.01em" }}>Pro</div>
         <div style={{ fontSize: 10.5, color: T.ink3, fontWeight: 500 }}>All features unlocked</div>
       </div>
+    </div>
+  )
+}
+
+/** Shown while a free site tries Pro on staging (plan P4 #2). */
+function TryProStrip({ onStop }: { onStop: () => void }) {
+  const a = useAccount()
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 22px", background: T.accentSoft, borderBottom: `1px solid ${T.accentBorder}`, fontSize: 11.5, color: T.ink2, lineHeight: 1.45 }}>
+      <Icon name="science" size={16} color={T.accentText} />
+      <span style={{ flex: 1 }}>
+        <strong>Trying Pro.</strong> These settings show on your staging/preview address. Your live domain shows the basic
+        banner until you choose a plan; after you do, publish once to switch them on there.
+      </span>
+      {a ? (
+        <button type="button" onClick={() => a.openUpgrade("try_pro_strip")} style={{ border: "none", background: "transparent", color: T.accentText, fontWeight: 700, cursor: "pointer", fontSize: 11.5, padding: 0, fontFamily: "inherit" }}>
+          Choose a plan
+        </button>
+      ) : null}
+      <button type="button" onClick={onStop} style={{ border: "none", background: "transparent", color: T.ink3, fontWeight: 600, cursor: "pointer", fontSize: 11.5, padding: 0, fontFamily: "inherit" }}>
+        Stop trying
+      </button>
     </div>
   )
 }

@@ -11,6 +11,7 @@
 
 import { useCallback, useMemo } from "react"
 
+import { useOptionalHost } from "./host"
 import { useSettingsContext } from "./settings-context"
 import {
   applyPlanLimits,
@@ -185,6 +186,8 @@ export interface Cfg {
   customCss: string
   licenseKey: string
   plan: "free" | "pro"
+  /** Free user trying every Pro control on staging (plan P4 #2). */
+  tryPro: boolean
   categories: CfgCategory[]
   scripts: CfgScript[]
   /** Locale codes that have translation overrides (Pro multi-language). */
@@ -370,6 +373,7 @@ export function toCfg(c: CookieConsentConfig): Cfg {
     // Editor hint only: the portal activation writes the tier; the published
     // runtime re-derives entitlement from a domain-scoped signed token.
     plan: c.license.tier === "trial" ? "free" : "pro",
+    tryPro: c.license.tryPro === true,
     categories: c.categories.map((cat) => ({
       id: cat.id,
       name: cat.label,
@@ -600,6 +604,11 @@ export const PRESETS: Record<string, CfgCategory> = {
 export interface ConsentfulModel {
   cfg: Cfg
   /**
+   * Whether Pro controls are usable: a paid plan, or a free site trying Pro on
+   * staging (plan P4 #2; not on hosts that turn the staging trial off).
+   */
+  canUsePro: boolean
+  /**
    * What the site will actually show: `cfg` on paid plans; on the free plan the
    * Consentful-branded English bottom bar with the standard wording that free
    * sites publish. The preview and the locked free-plan fields render this.
@@ -751,6 +760,9 @@ function applyScalar(prev: CookieConsentConfig, key: ScalarKey, value: unknown):
     case "licenseKey":
       next.license = { ...prev.license, key: (value as string) || null }
       break
+    case "tryPro":
+      next.license = { ...prev.license, tryPro: value as boolean }
+      break
     case "plan": {
       const pro = value === "pro"
       next.license = { ...prev.license, tier: pro ? "pro" : "trial", whiteLabel: pro }
@@ -766,7 +778,9 @@ function applyScalar(prev: CookieConsentConfig, key: ScalarKey, value: unknown):
 export function useConsentful(): ConsentfulModel {
   const { config, status, error, update } = useSettingsContext()
   const cfg = useMemo(() => toCfg(config), [config])
-  const previewCfg = useMemo(() => (cfg.plan === "free" ? toCfg(applyPlanLimits(config)) : cfg), [cfg, config])
+  const host = useOptionalHost()
+  const canUsePro = cfg.plan === "pro" || (cfg.tryPro && host?.stagingTrial !== false)
+  const previewCfg = useMemo(() => (canUsePro ? cfg : toCfg(applyPlanLimits(config))), [canUsePro, cfg, config])
 
   const set = useCallback<ConsentfulModel["set"]>(
     (key, value) => {
@@ -984,6 +998,7 @@ export function useConsentful(): ConsentfulModel {
 
   return {
     cfg,
+    canUsePro,
     previewCfg,
     status,
     error,

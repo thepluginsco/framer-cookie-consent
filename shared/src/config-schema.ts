@@ -590,6 +590,12 @@ export interface LicenseConfig {
    * default. Rarely set.
    */
   portalApiBaseUrl?: string;
+  /**
+   * Editor-only: a free user is trying every Pro control on staging (plan
+   * P4 #2). Never published (stripped with the rest of the licence block);
+   * publishing marks the config `meta.proTrial` instead.
+   */
+  tryPro?: boolean;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -600,6 +606,12 @@ export interface LicenseConfig {
 export interface MetaConfig {
   /** Schema version this config was written against. */
   schemaVersion: number;
+  /**
+   * Set on a FREE site that published while trying Pro on staging (plan P4 #2).
+   * The runtime then applies the free-plan limits on any non-preview host at
+   * boot, so the Pro settings only ever run on staging/preview addresses.
+   */
+  proTrial?: boolean;
 }
 
 /**
@@ -802,6 +814,7 @@ export const DEFAULT_CONFIG: CookieConsentConfig = {
     tier: 'trial',
     whiteLabel: false,
     portalApiBaseUrl: '',
+    tryPro: false,
   },
 };
 
@@ -1229,6 +1242,7 @@ function mergeLicense(d: LicenseConfig, p: DeepPartial<LicenseConfig> | undefine
     tier: oneOf(p?.tier, TIERS, d.tier),
     whiteLabel: boolOr(p?.whiteLabel, d.whiteLabel),
     portalApiBaseUrl: strOr(p?.portalApiBaseUrl, d.portalApiBaseUrl ?? ''),
+    tryPro: boolOr(p?.tryPro, d.tryPro ?? false),
   };
 }
 
@@ -1256,7 +1270,7 @@ export function mergeConfig(partial: DeepPartial<CookieConsentConfig> = {}): Coo
   const d = DEFAULT_CONFIG;
   const behavior = mergeBehavior(d.behavior, partial.behavior);
   return {
-    meta: { schemaVersion: CONFIG_SCHEMA_VERSION },
+    meta: { schemaVersion: CONFIG_SCHEMA_VERSION, ...(partial.meta?.proTrial === true ? { proTrial: true } : {}) },
     categories: enforceOptInDefaults(mergeCategories(d.categories, partial.categories), behavior.consentModel),
     consentMode: mergeConsentMode(d.consentMode, partial.consentMode),
     behavior,
@@ -1296,7 +1310,13 @@ export function serialize(config: CookieConsentConfig): string {
  * @returns A copy safe to embed in public HTML / serve to visitors.
  */
 export function toPublishedConfig(config: CookieConsentConfig): CookieConsentConfig {
-  return sanitizeForPublish(stripLicense(applyPlanLimits(config)));
+  const meta = { schemaVersion: config.meta.schemaVersion };
+  // Free + trying Pro on staging: publish the Pro settings, marked, so the
+  // runtime keeps them to staging/preview hosts (plan P4 #2).
+  if (!isPaidTier(config.license.tier) && config.license.tryPro) {
+    return sanitizeForPublish(stripLicense({ ...config, meta: { ...meta, proTrial: true } }));
+  }
+  return sanitizeForPublish(stripLicense(applyPlanLimits({ ...config, meta })));
 }
 
 /**
@@ -1306,7 +1326,7 @@ export function toPublishedConfig(config: CookieConsentConfig): CookieConsentCon
  * the plan limits again would wrongly cut a paid site down to the free plan.
  */
 export function stripLicense(config: CookieConsentConfig): CookieConsentConfig {
-  return { ...config, license: { ...config.license, key: null, tier: "trial", whiteLabel: false } };
+  return { ...config, license: { ...config.license, key: null, tier: "trial", whiteLabel: false, tryPro: false } };
 }
 
 /** Whether a license tier is a paid plan (every paid plan unlocks every feature). */

@@ -117,6 +117,11 @@ export interface HostServices {
    * (§9.6 gap: events on Shopify + Direct Embed, plan 10 Dec.)
    */
   openPlans?: (from: string) => void
+  /**
+   * `false` turns off "Try Pro on staging" (plan P4 #2) on hosts whose runtime
+   * has no staging/live split for free users (self-hosted WordPress).
+   */
+  stagingTrial?: boolean
   /** Override the shared License panel (rarely needed; defaults to `LicensePanel`). */
   LicensePanel?: ComponentType<{ m: ConsentfulModel }>
 
@@ -147,6 +152,11 @@ export interface HostServices {
 const HostContext = createContext<HostServices | null>(null)
 
 /** Read the host services. Throws if used outside a {@link HostProvider}. */
+/** The host if one is provided, else `null` (for code that also runs without one). */
+export function useOptionalHost(): HostServices | null {
+  return useContext(HostContext)
+}
+
 export function useHost(): HostServices {
   const ctx = useContext(HostContext)
   if (ctx === null) {

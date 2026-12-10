@@ -298,6 +298,8 @@ const wordpressHost: HostServices = {
   requireActivation: false,
   inPluginAccount: !FREE_CORE,
   accountPlatform: "wordpress",
+  // Self-hosted runtime: no staging/live split for free sites, so no Pro trial.
+  stagingTrial: false,
   PublishAction: WordPressPublishAction,
   publisher: wordpressPublisher,
   // The credit opt-in exists only in the WordPress.org build; elsewhere the

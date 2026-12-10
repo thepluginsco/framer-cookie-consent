@@ -8,7 +8,7 @@ import { useEffect, useState } from "react"
 import type { CSSProperties } from "react"
 
 import { PORTAL_API_BASE, parse, WORDPRESS_PRO_URL, isPlaceholderLink, isPublicHttpsUrl, isSafeLink, upgradeLink, packCategory, packText, buildEmbedSnippet, generateCookiePolicy, generatePrivacyPolicy, auditAccessibility, generateAccessibilityReport, buildAccessibilityBadge, type EmbedForm, type A11yStatus, type ShowRegion } from "@framer-cookie-consent/shared"
-import { useHost } from "./host"
+import { useHost, useOptionalHost } from "./host"
 import { useAccount } from "./account/account-context"
 import { GoLiveNotice } from "./account/GoLiveNotice"
 import { useSettingsContext } from "./settings-context"
@@ -347,7 +347,7 @@ export function CategoriesPanel({ m, onAddCategory }: { m: ConsentfulModel; onAd
               </HoverButton>
             ))}
           </div>
-          {cfg.plan === "pro" ? (
+          {m.canUsePro ? (
             <button
               type="button"
               onClick={onAddCategory}
@@ -358,7 +358,7 @@ export function CategoriesPanel({ m, onAddCategory }: { m: ConsentfulModel; onAd
           ) : null}
         </EmptyState>
       ) : (
-        <ProLock locked={cfg.plan !== "pro"} note="Adding your own categories is part of paid plans. The free plan uses the standard categories.">
+        <ProLock locked={!m.canUsePro} note="Adding your own categories is part of paid plans. The free plan uses the standard categories.">
           <DashedAdd label="Add category" onClick={onAddCategory} />
         </ProLock>
       )}
@@ -393,7 +393,7 @@ const REGION_OPTIONS: Array<{ code: ShowRegion; label: string; needsGeo?: boolea
 /** Region chips for the `by-region` show rule (Pro). */
 function RegionPicker({ m }: { m: ConsentfulModel }) {
   const { cfg } = m
-  const isPro = cfg.plan === "pro"
+  const isPro = m.canUsePro
   const selected = new Set(cfg.showRegions)
   const toggle = (code: ShowRegion) => {
     const next = new Set(selected)
@@ -467,7 +467,7 @@ const CONSENT_MODEL_HINT: Record<string, string> = {
 
 export function BehaviorPanel({ m }: { m: ConsentfulModel }) {
   const { cfg } = m
-  const isPro = cfg.plan === "pro"
+  const isPro = m.canUsePro
   const toggles = [
     { key: "respectDNT" as const, label: 'Respect "Do Not Track"', desc: "Skip the banner and deny all when the browser signals DNT." },
     { key: "respectGPC" as const, label: "Honor Global Privacy Control", desc: "Auto-apply an opt-out of ad/marketing (not a full reject) when the browser sends GPC. Recognized under CCPA/CPRA." },
@@ -616,7 +616,7 @@ function ConsentLogCard({ m }: { m: ConsentfulModel }) {
 
 function GeoEndpointCard({ m }: { m: ConsentfulModel }) {
   const { cfg } = m
-  const isPro = cfg.plan === "pro"
+  const isPro = m.canUsePro
   return (
     <Card>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
@@ -669,7 +669,7 @@ function blankVariant(index: number): CfgVariant {
 function AbTestCard({ m }: { m: ConsentfulModel }) {
   const { cfg } = m
   const account = useAccount()
-  const isPro = cfg.plan === "pro"
+  const isPro = m.canUsePro
   const variants = cfg.abVariants
 
   const patch = (i: number, p: Partial<CfgVariant>) =>
@@ -989,7 +989,7 @@ export function ScriptsPanel({ m, onAddScript, onScan }: { m: ConsentfulModel; o
         ) : null}
       </Card>
 
-      <ProLock locked={cfg.plan !== "pro"} note="Listing services and per-service switches in the preference center is part of paid plans.">
+      <ProLock locked={!m.canUsePro} note="Listing services and per-service switches in the preference center is part of paid plans.">
       <Card style={{ padding: "6px 16px 14px" }}>
         <Eyebrow style={{ margin: "13px 0 2px" }}>Preference center</Eyebrow>
         <Row
@@ -1074,7 +1074,7 @@ export function StylePanel({ m }: { m: ConsentfulModel }) {
   const A = cfg.accent // banner accent — legitimately used to preview banner colour
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <ProLock locked={cfg.plan !== "pro"} note="The free plan publishes the standard bottom-bar design. Themes, colours, layouts and corner styles are part of paid plans.">
+      <ProLock locked={!m.canUsePro} note="The free plan publishes the standard bottom-bar design. Themes, colours, layouts and corner styles are part of paid plans.">
       <Card>
         <Eyebrow style={{ marginBottom: 11 }}>Theme</Eyebrow>
         <Segmented
@@ -1193,7 +1193,7 @@ export function StylePanel({ m }: { m: ConsentfulModel }) {
 /** Raw CSS override (Pro). Appended last so it wins over the generated styles. */
 function CustomCssCard({ m }: { m: ConsentfulModel }) {
   const { cfg } = m
-  const isPro = cfg.plan === "pro"
+  const isPro = m.canUsePro
   return (
     <Card>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
@@ -1262,7 +1262,7 @@ const TEXT_GROUPS: Array<{ title: string; fields: Array<{ key: LocalizableFieldK
 const COPY_LANGUAGES: Array<[string, string]> = [["en", "English"], ...COMMON_LANGUAGES]
 
 export function TextPanel({ m }: { m: ConsentfulModel }) {
-  const isPro = m.cfg.plan === "pro"
+  const isPro = m.canUsePro
   // Free sites publish Consentful's standard English wording: show exactly that.
   const cfg = isPro ? m.cfg : m.previewCfg
   // "" = the default/base copy; a locale code = editing that translation.
@@ -1536,15 +1536,28 @@ function ProLock({ locked, note, children }: { locked: boolean; note: string; ch
 /** "Upgrade" on a locked Pro control (hosts with in-plugin accounts only). */
 function ProLockUpgrade() {
   const a = useAccount()
-  if (!a) return null
+  const host = useOptionalHost()
+  const { update } = useSettingsContext()
+  const linkStyle: CSSProperties = { flexShrink: 0, border: "none", background: "transparent", color: T.accentText, fontSize: 11.5, fontWeight: 700, cursor: "pointer", padding: 0, fontFamily: "inherit" }
+  // Plan P4 #2: try every Pro control free; it shows on staging/preview only.
+  const canTry = host?.stagingTrial !== false
+  const tryPro = () => {
+    a?.track("feature_used", { feature: "try_pro_on_staging" })
+    update((prev) => ({ ...prev, license: { ...prev.license, tryPro: true } }))
+  }
   return (
-    <button
-      type="button"
-      onClick={() => a.openUpgrade("pro_lock")}
-      style={{ flexShrink: 0, border: "none", background: "transparent", color: T.accentText, fontSize: 11.5, fontWeight: 700, cursor: "pointer", padding: 0, fontFamily: "inherit" }}
-    >
-      Upgrade
-    </button>
+    <div style={{ display: "flex", gap: 12, flexShrink: 0 }}>
+      {canTry ? (
+        <button type="button" onClick={tryPro} style={linkStyle} title="Use every Pro control now. It shows on your staging/preview address; your live domain needs a plan.">
+          Try free on staging
+        </button>
+      ) : null}
+      {a ? (
+        <button type="button" onClick={() => a.openUpgrade("pro_lock")} style={linkStyle}>
+          Upgrade
+        </button>
+      ) : null}
+    </div>
   )
 }
 
@@ -1632,7 +1645,7 @@ const pct = (n: number, d: number): number => (d > 0 ? Math.round((n / d) * 100)
 
 export function InsightsPanel({ m }: { m: ConsentfulModel }) {
   const { cfg } = m
-  const isPro = cfg.plan === "pro"
+  const isPro = m.canUsePro
   const endpoint = cfg.analyticsEndpoint.trim()
   // Requests only ever go to a public https:// endpoint (never http, localhost or an IP).
   const validEndpoint = endpoint !== "" && isPublicHttpsUrl(endpoint)
@@ -2391,7 +2404,7 @@ export function PublishPanel({ m }: { m: ConsentfulModel }) {
 
       {SHOW_EMBED_SNIPPET && <EmbedSnippetCard />}
 
-      <ProLock locked={m.cfg.plan !== "pro"} note="The policy generator and the accessibility check are part of paid plans.">
+      <ProLock locked={!m.canUsePro} note="The policy generator and the accessibility check are part of paid plans.">
       <LegalDocsCard />
 
       <AccessibilityCard />
