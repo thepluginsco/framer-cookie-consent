@@ -42,6 +42,7 @@ import {
 } from "@framer-cookie-consent/shared-ui"
 
 import { inShopifyAdmin, ShopifyAdminClient, type ShopContext } from "./shopify-admin"
+import { ShopifyBillingPanel } from "./shopify-billing-panel"
 
 const STORAGE_KEY = "consentful.shopify.config"
 const RUNTIME_URL = import.meta.env?.VITE_RUNTIME_URL as string | undefined
@@ -310,6 +311,8 @@ const shopifyHost: HostServices = {
   footerNote: `runtime ${RUNTIME_VERSION} · jsDelivr`,
   publishSubtitle: "Publish the banner to your store, then turn on the Consentful app embed in your theme.",
   showLicenseTab: true,
+  // Shopify App Store: plans are bought through Shopify Billing only (P3 #3).
+  LicensePanel: ShopifyBillingPanel,
   PublishAction: ShopifyPublishAction,
   publisher: shopifyPublisher,
 }

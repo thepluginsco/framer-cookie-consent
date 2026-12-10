@@ -11,11 +11,25 @@
  *     Consentful stores no customer data (banner settings live in the shop's
  *     own app-data metafields, removed by Shopify on uninstall), so a verified
  *     request just gets a 200.
+ *   - runs Shopify Billing (plan P3 #3, see billing.ts): `/api/billing/subscribe`,
+ *     `/api/billing/sync` (both need an App Bridge session token) and the
+ *     `app_subscriptions/update` webhook at `/webhooks/app-subscriptions`.
  */
 
+import {
+  createSubscription,
+  exchangeToken,
+  planBySlug,
+  readSubscription,
+  stateFromWebhook,
+  syncToPortal,
+  verifySessionToken,
+  type BillingEnv,
+} from "./billing";
+
 /** Environment bindings. */
-export interface Env {
-  /** App client secret — verifies webhook HMACs (`wrangler secret put SHOPIFY_API_SECRET`). */
+export interface Env extends Partial<Omit<BillingEnv, "SHOPIFY_API_SECRET">> {
+  /** App client secret — verifies webhook HMACs and session tokens (`wrangler secret put SHOPIFY_API_SECRET`). */
   SHOPIFY_API_SECRET: string;
   /** Workers static assets (the built admin app). Absent in unit tests. */
   ASSETS?: { fetch(request: Request): Promise<Response> };
@@ -23,6 +37,43 @@ export interface Env {
 
 /** Where Shopify posts the privacy compliance webhooks (see shopify.app.toml). */
 export const COMPLIANCE_WEBHOOK_PATH = "/webhooks/compliance";
+/** Shopify Billing webhook (`app_subscriptions/update`, see shopify.app.toml). */
+export const SUBSCRIPTIONS_WEBHOOK_PATH = "/webhooks/app-subscriptions";
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+}
+
+/** Billing needs every value set; returns them typed, or null when not configured. */
+function billingEnv(env: Env): BillingEnv | null {
+  const { SHOPIFY_API_KEY, SHOPIFY_API_SECRET, PORTAL_API_URL, SHOPIFY_BRIDGE_SECRET, SHOPIFY_BILLING_TEST } = env;
+  if (!SHOPIFY_API_KEY || !SHOPIFY_API_SECRET || !PORTAL_API_URL || !SHOPIFY_BRIDGE_SECRET) return null;
+  return { SHOPIFY_API_KEY, SHOPIFY_API_SECRET, PORTAL_API_URL, SHOPIFY_BRIDGE_SECRET, ...(SHOPIFY_BILLING_TEST ? { SHOPIFY_BILLING_TEST } : {}) };
+}
+
+/** POST /api/billing/subscribe | /api/billing/sync — App Bridge session token required. */
+async function handleBilling(request: Request, env: Env, action: "subscribe" | "sync"): Promise<Response> {
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const benv = billingEnv(env);
+  if (!benv) return json({ error: "Billing is not configured yet." }, 503);
+  const idToken = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  const shop = await verifySessionToken(idToken, benv.SHOPIFY_API_KEY, benv.SHOPIFY_API_SECRET);
+  if (!shop) return json({ error: "Unauthorized" }, 401);
+  try {
+    const token = await exchangeToken(shop, idToken, benv);
+    if (action === "subscribe") {
+      const body = (await request.json().catch(() => ({}))) as { plan?: unknown };
+      const plan = planBySlug(body.plan);
+      if (!plan) return json({ error: "Unknown plan." }, 400);
+      return json({ confirmationUrl: await createSubscription(shop, token, plan, benv) });
+    }
+    const state = await readSubscription(shop, token);
+    return json({ ...(await syncToPortal(shop, state, benv)), currentPeriodEnd: state.currentPeriodEnd, test: state.test });
+  } catch (err) {
+    console.error("[consentful-shopify] billing", action, err instanceof Error ? err.message : err);
+    return json({ error: "Couldn't reach Shopify billing. Try again in a moment." }, 502);
+  }
+}
 
 /** `*.myshopify.com` only — anything else is ignored for the CSP. */
 const SHOP_RE = /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/i;
@@ -79,6 +130,34 @@ export default {
       // No customer data is stored anywhere — nothing to export or erase.
       return new Response(null, { status: 200 });
     }
+
+    if (url.pathname === SUBSCRIPTIONS_WEBHOOK_PATH) {
+      if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
+      const raw = await request.clone().arrayBuffer();
+      if (!(await verifyWebhook(request, env.SHOPIFY_API_SECRET))) {
+        return new Response("Unauthorized", { status: 401 });
+      }
+      const benv = billingEnv(env);
+      const shop = (request.headers.get("X-Shopify-Shop-Domain") ?? "").toLowerCase();
+      let state = null;
+      try {
+        state = stateFromWebhook(JSON.parse(new TextDecoder().decode(raw)));
+      } catch {
+        /* not JSON: acknowledge, nothing to do */
+      }
+      if (benv && state && SHOP_RE.test(shop)) {
+        // Non-2xx makes Shopify retry, which is what we want if the portal is down.
+        try {
+          await syncToPortal(shop, state, benv);
+        } catch {
+          return new Response("Portal unavailable", { status: 503 });
+        }
+      }
+      return new Response(null, { status: 200 });
+    }
+
+    if (url.pathname === "/api/billing/subscribe") return handleBilling(request, env, "subscribe");
+    if (url.pathname === "/api/billing/sync") return handleBilling(request, env, "sync");
 
     if (!env.ASSETS) return new Response("Not found", { status: 404 });
     const res = await env.ASSETS.fetch(request);

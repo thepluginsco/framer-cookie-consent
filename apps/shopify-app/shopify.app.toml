@@ -30,6 +30,12 @@ api_version = "2026-07"
   compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
   uri = "https://consentful-shopify.thepluginsco.workers.dev/webhooks/compliance"
 
+  # Shopify Billing: plan changes, cancellations and declines reach the portal
+  # even when the merchant never reopens the app.
+  [[webhooks.subscriptions]]
+  topics = [ "app_subscriptions/update" ]
+  uri = "https://consentful-shopify.thepluginsco.workers.dev/webhooks/app-subscriptions"
+
 [build]
 # Keep the production URL: `shopify app dev` must not repoint the live app at a
 # temporary tunnel. (For local UI work, run `npm run dev` standalone.)
