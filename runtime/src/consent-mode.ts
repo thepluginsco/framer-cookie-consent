@@ -9,7 +9,7 @@
  * @see https://developers.google.com/tag-platform/security/guides/consent
  */
 
-import type { CookieConsentConfig } from '@framer-cookie-consent/shared';
+import { normalizeServerContainerUrl, type CookieConsentConfig } from '@framer-cookie-consent/shared';
 import { readConsent, onConsentChange, type ConsentState } from './consent-state.ts';
 
 /** A single Consent Mode signal value. */
@@ -124,41 +124,65 @@ export function bootstrapConsentDefaults(config: CookieConsentConfig): void {
   });
   if (config.consentMode.enableUrlPassthrough) gtag('set', 'url_passthrough', true);
   if (config.consentMode.enableAdsDataRedaction) gtag('set', 'ads_data_redaction', true);
-  if (config.advanced.googleTagId) injectBlockedGtagLoader(config, config.advanced.googleTagId);
+  if (config.advanced.googleTagId) injectGtagLoader(config, config.advanced.googleTagId);
   defaultsSet = true;
 }
 
+/** gtag.js URL: from the server-side GTM tagging server when one is set (Tier B #10). */
+export function gtagLoaderUrl(tagId: string, serverContainerUrl: string | null | undefined): string {
+  const base = serverContainerUrl ? serverContainerUrl.replace(/\/+$/, '') : 'https://www.googletagmanager.com';
+  return `${base}/gtag/js?id=${encodeURIComponent(tagId)}`;
+}
+
+/** The inline gtag bootstrap (`config` with the tagging server when set). */
+export function gtagInitScript(tagId: string, serverContainerUrl: string | null | undefined): string {
+  const opts = serverContainerUrl ? `,${JSON.stringify({ server_container_url: serverContainerUrl })}` : '';
+  return (
+    `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}` +
+    `gtag('js',new Date());gtag('config',${JSON.stringify(tagId)}${opts});`
+  );
+}
+
 /**
- * Convenience: inject the gtag.js loader in the BLOCKED form the script blocker
- * understands (`type="text/plain"` + `data-cc-src` + `data-cc-category`), so it
- * does not load until the visitor consents. This never activates the script.
+ * Convenience: inject the gtag.js loader.
+ * - Basic Consent Mode (default): in the BLOCKED form the script blocker
+ *   understands (`type="text/plain"` + `data-cc-src` + `data-cc-category`), so
+ *   it does not load until the visitor consents.
+ * - Advanced Consent Mode (Tier B #10): as a normal script, right after the
+ *   denied defaults, so Google only gets cookieless pings until consent.
  */
-function injectBlockedGtagLoader(config: CookieConsentConfig, tagId: string): void {
+function injectGtagLoader(config: CookieConsentConfig, tagId: string): void {
   try {
     if (
       document.querySelector('script[data-cc-gtag]') ||
-      document.querySelector('script[src*="googletagmanager.com/gtag/js"]')
+      document.querySelector('script[src*="/gtag/js"]')
     ) {
       return;
     }
+    const advanced = config.consentMode.implementation === 'advanced';
+    const server = normalizeServerContainerUrl(config.consentMode.serverContainerUrl);
     const category = pickGatingCategory(config);
     const parent = document.head || document.documentElement;
 
     const loader = document.createElement('script');
-    loader.type = 'text/plain'; // inert until the blocker rewrites it
-    loader.setAttribute('data-cc-category', category);
-    loader.setAttribute('data-cc-src', `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(tagId)}`);
     loader.setAttribute('data-cc-gtag', '');
     loader.async = true;
+    if (advanced) {
+      loader.src = gtagLoaderUrl(tagId, server);
+    } else {
+      loader.type = 'text/plain'; // inert until the blocker rewrites it
+      loader.setAttribute('data-cc-category', category);
+      loader.setAttribute('data-cc-src', gtagLoaderUrl(tagId, server));
+    }
     parent.appendChild(loader);
 
     const init = document.createElement('script');
-    init.type = 'text/plain';
-    init.setAttribute('data-cc-category', category);
     init.setAttribute('data-cc-gtag', '');
-    init.text =
-      `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}` +
-      `gtag('js',new Date());gtag('config',${JSON.stringify(tagId)});`;
+    if (!advanced) {
+      init.type = 'text/plain';
+      init.setAttribute('data-cc-category', category);
+    }
+    init.text = gtagInitScript(tagId, server);
     parent.appendChild(init);
   } catch {
     /* DOM unavailable — convenience only, never fatal */
@@ -197,6 +221,18 @@ export function updateConsent(config: CookieConsentConfig, state: ConsentState):
     ad_user_data: signals.ad_user_data,
     ad_personalization: signals.ad_personalization,
   });
+  // A plain dataLayer event too, so GTM users can trigger tags on it
+  // ("Custom Event: consentful_consent_update", Tier B #10).
+  try {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({
+      event: 'consentful_consent_update',
+      consentful_categories: { ...state.categories },
+      ...signals,
+    });
+  } catch {
+    /* never fatal */
+  }
 }
 
 /* ---------------------------------- init ---------------------------------- */

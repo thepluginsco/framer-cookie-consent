@@ -927,6 +927,39 @@ export function ConsentPanel({ m }: { m: ConsentfulModel }) {
                 mono
               />
             </div>
+            {cfg.googleTagId ? (
+              <>
+                <div style={{ padding: "8px 0 6px" }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: T.ink }}>Consent Mode type</div>
+                  <div style={{ fontSize: 11.5, color: T.ink3, margin: "2px 0 9px", lineHeight: 1.45 }}>
+                    {cfg.consentModeImpl === "advanced"
+                      ? "Advanced: the tag loads straight away and sends Google only cookieless pings until the visitor accepts, so Google can model conversions."
+                      : "Basic: the tag doesn't load at all until the visitor accepts. The safest choice."}
+                  </div>
+                  <Segmented
+                    value={cfg.consentModeImpl}
+                    onChange={(v) => m.set("consentModeImpl", v)}
+                    options={[
+                      { value: "basic", label: "Basic" },
+                      { value: "advanced", label: "Advanced" },
+                    ]}
+                  />
+                </div>
+                <div style={{ padding: "8px 0 6px" }}>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: T.ink }}>Server-side tagging URL (optional)</div>
+                  <div style={{ fontSize: 11.5, color: T.ink3, margin: "2px 0 9px", lineHeight: 1.45 }}>
+                    Using server-side Google Tag Manager? Enter your tagging server and the tag loads from it and sends hits
+                    there. https only.
+                  </div>
+                  <TextInput
+                    value={cfg.serverContainerUrl}
+                    onChange={(v) => m.set("serverContainerUrl", v)}
+                    placeholder="https://sgtm.example.com"
+                    mono
+                  />
+                </div>
+              </>
+            ) : null}
           </Card>
         </>
       )}

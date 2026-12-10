@@ -182,6 +182,10 @@ export interface Cfg {
    * loads gtag.js itself — blocked until consent. Empty = don't manage gtag.
    */
   googleTagId: string
+  /** Consent Mode implementation for that tag (Tier B #10). */
+  consentModeImpl: "basic" | "advanced"
+  /** Server-side GTM tagging server URL ("" = Google's servers). */
+  serverContainerUrl: string
   /** Pro: raw CSS appended last so it overrides the generated banner styles. */
   customCss: string
   licenseKey: string
@@ -368,6 +372,8 @@ export function toCfg(c: CookieConsentConfig): Cfg {
     consentMode: c.consentMode.enableConsentMode,
     urlPassthrough: c.consentMode.enableUrlPassthrough,
     googleTagId: c.advanced.googleTagId ?? "",
+    consentModeImpl: c.consentMode.implementation === "advanced" ? "advanced" : "basic",
+    serverContainerUrl: c.consentMode.serverContainerUrl ?? "",
     customCss: c.advanced.customCss,
     licenseKey: c.license.key ?? "",
     // Editor hint only: the portal activation writes the tier; the published
@@ -756,6 +762,13 @@ function applyScalar(prev: CookieConsentConfig, key: ScalarKey, value: unknown):
       break
     case "urlPassthrough":
       next.consentMode = { ...prev.consentMode, enableUrlPassthrough: value as boolean }
+      break
+    case "consentModeImpl":
+      next.consentMode = { ...prev.consentMode, implementation: value === "advanced" ? "advanced" : "basic" }
+      break
+    case "serverContainerUrl":
+      // Kept as typed while editing; the schema keeps only a valid https origin.
+      next.consentMode = { ...prev.consentMode, serverContainerUrl: (value as string).trim() || null }
       break
     case "licenseKey":
       next.license = { ...prev.license, key: (value as string) || null }

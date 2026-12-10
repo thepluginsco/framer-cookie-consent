@@ -90,6 +90,33 @@ export interface ConsentModeConfig {
   enableAdsDataRedaction: boolean;
   /** How long tags should wait for an update after the default is set (ms). */
   waitForUpdateMs: number;
+  /**
+   * Google's two Consent Mode implementations (Tier B #10). `basic` (default):
+   * the Google tag set in Advanced → Google tag id stays blocked until consent.
+   * `advanced`: it loads at once with every signal denied, so Google gets only
+   * cookieless pings (for conversion modelling) until the visitor accepts.
+   */
+  implementation?: ConsentModeImplementation;
+  /**
+   * Server-side Google Tag Manager: your tagging server URL (e.g.
+   * `https://sgtm.example.com`). The Google tag is loaded from it and sends
+   * its hits there (`server_container_url`). Null = Google's own servers.
+   */
+  serverContainerUrl?: string | null;
+}
+
+export type ConsentModeImplementation = 'basic' | 'advanced';
+export const CONSENT_MODE_IMPLEMENTATIONS: readonly ConsentModeImplementation[] = ['basic', 'advanced'];
+
+/** A tagging-server URL we accept: https only, no path tricks. Returns the origin or null. */
+export function normalizeServerContainerUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string' || !raw.trim()) return null;
+  try {
+    const u = new URL(raw.trim());
+    return u.protocol === 'https:' && !u.username && !u.password ? u.origin : null;
+  } catch {
+    return null;
+  }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -729,6 +756,8 @@ export const DEFAULT_CONFIG: CookieConsentConfig = {
     enableUrlPassthrough: false,
     enableAdsDataRedaction: true,
     waitForUpdateMs: 500,
+    implementation: 'basic',
+    serverContainerUrl: null,
   },
   behavior: {
     showMode: 'eu-only',
@@ -956,6 +985,15 @@ function mergeConsentMode(
     enableUrlPassthrough: boolOr(p?.enableUrlPassthrough, d.enableUrlPassthrough),
     enableAdsDataRedaction: boolOr(p?.enableAdsDataRedaction, d.enableAdsDataRedaction),
     waitForUpdateMs: numOr(p?.waitForUpdateMs, d.waitForUpdateMs, 0, 10_000),
+    implementation: oneOf(p?.implementation, CONSENT_MODE_IMPLEMENTATIONS, d.implementation ?? 'basic'),
+    // Kept as typed (the editor saves on every keystroke); the runtime only
+    // ever uses normalizeServerContainerUrl() of it.
+    serverContainerUrl:
+      p && 'serverContainerUrl' in p
+        ? typeof p.serverContainerUrl === 'string' && p.serverContainerUrl.trim()
+          ? p.serverContainerUrl.trim().slice(0, 200)
+          : null
+        : (d.serverContainerUrl ?? null),
   };
 }
 
