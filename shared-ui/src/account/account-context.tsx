@@ -319,6 +319,19 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
     [track, liveDomain],
   )
 
+  // Plan §18 F6: the 14-day live trial is counted from a free seat on the
+  // live domain. A keyless site has no seat, so give it a free (guest) key
+  // and activate it once; the server then serves the basic banner on the
+  // live domain for the trial. A site with any key already is left alone.
+  const startLiveTrial = () => {
+    if (lic && !lic.key && lic.status !== "validating") {
+      void ensureKey()
+        .then((k) => lic.enterKey(k))
+        .then(() => track("trial_started", { days: 14, trigger: "live_domain", kind: "live_trial" }))
+        .catch(() => {})
+    }
+  }
+
   // N7 / plan §18 F7: a live domain on Free shows no banner. Once a day per
   // domain, count it AND open the upgrade sheet. Before, only the Publish and
   // License tabs showed a notice, so most people who hit the limit never saw
@@ -329,17 +342,12 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
     if (lsGet(LIMIT_SEEN_KEY) === mark) return
     lsSet(LIMIT_SEEN_KEY, mark)
     track("limit_reached", { reason: "live_domain", source: "plugin" })
+    // Webflow's Marketplace rules: popups and state changes only after a
+    // direct user action, never on load. There the sheet and the live trial
+    // wait for the user's Publish click (afterSuccess below).
+    if (platform === "webflow") return
     openUpgrade("live_domain_detected")
-    // Plan §18 F6: the 14-day live trial is counted from a free seat on the
-    // live domain. A keyless site has no seat, so give it a free (guest) key
-    // and activate it here once; the server then serves the basic banner on
-    // the live domain for the trial. A site with any key already is left alone.
-    if (lic && !lic.key && lic.status !== "validating") {
-      void ensureKey()
-        .then((k) => lic.enterKey(k))
-        .then(() => track("trial_started", { days: 14, trigger: "live_domain", kind: "live_trial" }))
-        .catch(() => {})
-    }
+    startLiveTrial()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveDomain])
 
@@ -351,6 +359,7 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
 
   const afterSuccess = useCallback(
     (what: string) => {
+      if (platform === "webflow" && liveDomain) startLiveTrial()
       if (!lsGet(FIRST_VALUE_KEY)) {
         lsSet(FIRST_VALUE_KEY, new Date().toISOString())
         track("first_value", { action: what })
@@ -362,7 +371,8 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
         openUpgrade("after_" + what)
       }
     },
-    [track, liveDomain, openUpgrade],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [track, liveDomain, openUpgrade, platform, lic, ensureKey],
   )
 
   const api: AccountApi = {
