@@ -961,6 +961,37 @@ export function ConsentPanel({ m }: { m: ConsentfulModel }) {
               </>
             ) : null}
           </Card>
+
+          <Card style={{ padding: "6px 16px 8px" }}>
+            <Eyebrow style={{ margin: "13px 0 2px" }}>IAB TCF v2.3</Eyebrow>
+            <Row title="IAB TCF" desc="Only for sites running programmatic ads. Adds __tcfapi and a TC string for ad vendors.">
+              <Toggle on={cfg.tcfEnabled} onClick={() => m.toggle("tcfEnabled")} />
+            </Row>
+            {cfg.tcfEnabled ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "8px 0 8px" }}>
+                <div style={{ fontSize: 11.5, color: T.ink3, lineHeight: 1.45 }}>
+                  Ad vendors accept TC strings only from an IAB-registered CMP. Until Consentful's CMP id is set, keep this for testing.
+                  Marketing maps to purposes 2, 3, 4 and 7, analytics to 8, 9 and 10, preferences to 5, 6 and 11.
+                </div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: T.ink }}>Vendor ids (from the Global Vendor List)</div>
+                <TextInput value={cfg.tcfVendorIds} onChange={(v) => m.set("tcfVendorIds", v)} placeholder="755, 793, 1126" mono />
+                <div style={{ display: "flex", gap: 8 }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: T.ink, marginBottom: 4 }}>Vendor list version</div>
+                    <TextInput value={cfg.tcfVendorListVersion} onChange={(v) => m.set("tcfVendorListVersion", v)} placeholder="0" mono />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: T.ink, marginBottom: 4 }}>CMP id</div>
+                    <TextInput value={cfg.tcfCmpId} onChange={(v) => m.set("tcfCmpId", v)} placeholder="0" mono />
+                  </div>
+                  <div style={{ width: 70 }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: T.ink, marginBottom: 4 }}>Country</div>
+                    <TextInput value={cfg.tcfPublisherCC} onChange={(v) => m.set("tcfPublisherCC", v)} placeholder="AA" mono />
+                  </div>
+                </div>
+              </div>
+            ) : null}
+          </Card>
         </>
       )}
     </div>

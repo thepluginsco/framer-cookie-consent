@@ -12,7 +12,7 @@
 import { useCallback, useMemo } from "react"
 
 import { useOptionalHost } from "./host"
-import { findBannerTheme } from "@framer-cookie-consent/shared"
+import { DEFAULT_TCF, findBannerTheme } from "@framer-cookie-consent/shared"
 import { useSettingsContext } from "./settings-context"
 import {
   applyPlanLimits,
@@ -187,6 +187,16 @@ export interface Cfg {
   consentModeImpl: "basic" | "advanced"
   /** Server-side GTM tagging server URL ("" = Google's servers). */
   serverContainerUrl: string
+  /** IAB TCF v2.3 (Tier B #7): off by default. */
+  tcfEnabled: boolean
+  /** IAB CMP id ("0" until registered). */
+  tcfCmpId: string
+  /** GVL version the vendor ids come from. */
+  tcfVendorListVersion: string
+  /** GVL vendor ids, comma separated. */
+  tcfVendorIds: string
+  /** Publisher country, two letters. */
+  tcfPublisherCC: string
   /** Pro: raw CSS appended last so it overrides the generated banner styles. */
   customCss: string
   licenseKey: string
@@ -375,6 +385,11 @@ export function toCfg(c: CookieConsentConfig): Cfg {
     googleTagId: c.advanced.googleTagId ?? "",
     consentModeImpl: c.consentMode.implementation === "advanced" ? "advanced" : "basic",
     serverContainerUrl: c.consentMode.serverContainerUrl ?? "",
+    tcfEnabled: c.consentMode.tcf?.enabled ?? false,
+    tcfCmpId: String(c.consentMode.tcf?.cmpId ?? 0),
+    tcfVendorListVersion: String(c.consentMode.tcf?.vendorListVersion ?? 0),
+    tcfVendorIds: (c.consentMode.tcf?.vendorIds ?? []).join(", "),
+    tcfPublisherCC: c.consentMode.tcf?.publisherCC ?? "AA",
     customCss: c.advanced.customCss,
     licenseKey: c.license.key ?? "",
     // Editor hint only: the portal activation writes the tier; the published
@@ -773,6 +788,22 @@ function applyScalar(prev: CookieConsentConfig, key: ScalarKey, value: unknown):
       // Kept as typed while editing; the schema keeps only a valid https origin.
       next.consentMode = { ...prev.consentMode, serverContainerUrl: (value as string).trim() || null }
       break
+    case "tcfEnabled":
+    case "tcfCmpId":
+    case "tcfVendorListVersion":
+    case "tcfVendorIds":
+    case "tcfPublisherCC": {
+      const t = { ...DEFAULT_TCF, ...prev.consentMode.tcf }
+      const n = (v: unknown, max: number) => Math.min(max, Math.max(0, parseInt(String(v), 10) || 0))
+      if (key === "tcfEnabled") t.enabled = value as boolean
+      if (key === "tcfCmpId") t.cmpId = n(value, 4095)
+      if (key === "tcfVendorListVersion") t.vendorListVersion = n(value, 4095)
+      if (key === "tcfVendorIds")
+        t.vendorIds = [...new Set(String(value).split(/[^0-9]+/).map((x) => parseInt(x, 10)).filter((x) => x >= 1 && x <= 65535))].sort((a, b) => a - b)
+      if (key === "tcfPublisherCC") t.publisherCC = /^[A-Za-z]{2}$/.test(String(value).trim()) ? String(value).trim().toUpperCase() : "AA"
+      next.consentMode = { ...prev.consentMode, tcf: t }
+      break
+    }
     case "licenseKey":
       next.license = { ...prev.license, key: (value as string) || null }
       break

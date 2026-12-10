@@ -14,6 +14,7 @@
 import { parse, mergeConfig, applyPlanLimits, isLocalHost, isPreviewHost, packLanguage, type CookieConsentConfig, type DeepPartial, type LocalePack } from '@framer-cookie-consent/shared';
 import { installConsentApi, readConsent, onConsentChange, type CookieConsentApi } from './consent-state.ts';
 import { bootstrapConsentDefaults, updateConsent } from './consent-mode.ts';
+import { installTcf, type TcfHandle } from './tcf.ts';
 import { installScriptBlocker } from './script-blocker.ts';
 import { installEmbedBlocker } from './embed-blocker.ts';
 import {
@@ -218,6 +219,13 @@ export async function boot(): Promise<void> {
     //     or not: we never leave an unpaid site's trackers ungated.
     bootstrapConsentDefaults(config);
     onConsentChange((state) => updateConsent(config, state));
+    // IAB TCF v2.3 (Tier B #7): off by default; __tcfapi must exist before ad tags run.
+    let tcf: TcfHandle | null = null;
+    try {
+      tcf = installTcf(config, earlyPackCode);
+    } catch (err) {
+      logError(err, 'tcf');
+    }
 
     // Anonymous consent analytics (Pro). No-op unless an endpoint is configured;
     // reports only the decision type + granted categories (+ optional A/B variant
@@ -300,6 +308,8 @@ export async function boot(): Promise<void> {
     // Fill the region dimension so any subsequent consent event (the visitor's
     // actual choice, made after the banner mounts below) is bucketed by region.
     analyticsCtx.region = regionBucket(region);
+    // GDPR applies in the EU/EEA and UK; an uncertain region fails safe to "applies".
+    tcf?.setGdprApplies(region.isEU || region.isUK || !region.certain);
 
     // (e.5) Region-aware consent model. In an opt-out region (CCPA-style, or the
     //     author choosing `consentModel: 'opt-out'` outright) and with no valid
@@ -334,12 +344,14 @@ export async function boot(): Promise<void> {
     whenDomReady(() => {
       try {
         const state = readConsent(config);
+        const autoShow = shouldShowBanner(config, state, region);
         mountBanner(bannerConfig, {
           api,
-          autoShow: shouldShowBanner(config, state, region),
+          autoShow,
           gpcHonored,
           localePack,
         });
+        if (autoShow) tcf?.uiShown();
       } catch (err) {
         logError(err, 'mount');
       }

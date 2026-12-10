@@ -103,6 +103,61 @@ export interface ConsentModeConfig {
    * its hits there (`server_container_url`). Null = Google's own servers.
    */
   serverContainerUrl?: string | null;
+  /** IAB TCF v2.3 (Tier B #7, C5): off by default; for sites running programmatic ads. */
+  tcf?: TcfConfig;
+}
+
+/**
+ * IAB Transparency & Consent Framework v2.3 (Tier B #7, C5). When enabled the
+ * runtime exposes `window.__tcfapi`, writes the TC string (core + disclosed
+ * vendors segments) to the `euconsent-v2` cookie, and maps the banner's
+ * categories to TCF purposes. A TC string is only honoured by ad vendors when
+ * `cmpId` is an IAB-registered CMP id; 0 = not registered (testing only).
+ */
+export interface TcfConfig {
+  enabled: boolean;
+  /** IAB-assigned CMP id (0 until registered). */
+  cmpId: number;
+  /** Our CMP version, bumped when the UI changes. */
+  cmpVersion: number;
+  /** Global Vendor List version the vendor ids were taken from. */
+  vendorListVersion: number;
+  /** TCF policy version written into the TC string (check the IAB spec at registration). */
+  tcfPolicyVersion: number;
+  /** GVL vendor ids this site works with (disclosed in the banner). */
+  vendorIds: number[];
+  /** Publisher country (ISO 3166-1 alpha-2); "AA" = unknown. */
+  publisherCC: string;
+}
+
+export const DEFAULT_TCF: TcfConfig = {
+  enabled: false,
+  cmpId: 0,
+  cmpVersion: 1,
+  vendorListVersion: 0,
+  tcfPolicyVersion: 5,
+  vendorIds: [],
+  publisherCC: 'AA',
+};
+
+/** Merge a TCF partial; ids are clamped to the TC string's field widths. */
+export function mergeTcf(d: TcfConfig, p: DeepPartial<TcfConfig> | undefined): TcfConfig {
+  const ids = Array.isArray(p?.vendorIds)
+    ? [...new Set((p!.vendorIds as unknown[]).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 65535))]
+        .sort((a, b) => a - b)
+        .slice(0, 1000)
+    : [...d.vendorIds];
+  const cc = typeof p?.publisherCC === 'string' && /^[A-Za-z]{2}$/.test(p.publisherCC) ? p.publisherCC.toUpperCase() : d.publisherCC;
+  const int = (v: unknown, f: number, max: number) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max ? v : f);
+  return {
+    enabled: typeof p?.enabled === 'boolean' ? p.enabled : d.enabled,
+    cmpId: int(p?.cmpId, d.cmpId, 4095),
+    cmpVersion: int(p?.cmpVersion, d.cmpVersion, 4095),
+    vendorListVersion: int(p?.vendorListVersion, d.vendorListVersion, 4095),
+    tcfPolicyVersion: int(p?.tcfPolicyVersion, d.tcfPolicyVersion, 63),
+    vendorIds: ids,
+    publisherCC: cc,
+  };
 }
 
 export type ConsentModeImplementation = 'basic' | 'advanced';
@@ -758,6 +813,7 @@ export const DEFAULT_CONFIG: CookieConsentConfig = {
     waitForUpdateMs: 500,
     implementation: 'basic',
     serverContainerUrl: null,
+    tcf: DEFAULT_TCF,
   },
   behavior: {
     showMode: 'eu-only',
@@ -994,6 +1050,7 @@ function mergeConsentMode(
           ? p.serverContainerUrl.trim().slice(0, 200)
           : null
         : (d.serverContainerUrl ?? null),
+    tcf: mergeTcf(d.tcf ?? DEFAULT_TCF, p?.tcf),
   };
 }
 
