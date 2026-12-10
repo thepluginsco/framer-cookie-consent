@@ -31,6 +31,7 @@ import {
   deviceSignal,
   type AccountStatus,
 } from "./account-client"
+import { UI_LOCALE_KEY, browserLanguages, detectUiLocale, translate, type Translate, type UiLocale } from "../i18n"
 
 type Props = Record<string, string | number | boolean | null>
 
@@ -75,6 +76,10 @@ export interface AccountApi {
   /** Plan §9.5 / T5: the "Share anonymous usage data" switch. Off = no events at all. */
   analyticsEnabled: boolean
   setAnalyticsEnabled: (on: boolean) => void
+  /** Plan §10 L2/L3: UI language for the account surfaces (browser language, or the saved choice). */
+  locale: UiLocale
+  setLocale: (locale: UiLocale) => void
+  t: Translate
 }
 
 const AccountContext = createContext<AccountApi | null>(null)
@@ -149,6 +154,22 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
     },
     [flush],
   )
+  /* ---- UI language (plan §10 L2/L3) ------------------------------------ */
+  const [locale, setLocaleState] = useState<UiLocale>(() => detectUiLocale(lsGet(UI_LOCALE_KEY), browserLanguages()))
+  const localeRef = useRef(locale)
+  const setLocale = useCallback(
+    (next: UiLocale) => {
+      const prev = localeRef.current
+      if (prev === next) return
+      localeRef.current = next
+      lsSet(UI_LOCALE_KEY, next)
+      setLocaleState(next)
+      track("language_changed", { from: prev, to: next, surface: "plugin" })
+    },
+    [track],
+  )
+  const t = useCallback<Translate>((key, vars) => translate(locale, key, vars), [locale])
+
   useEffect(() => {
     const onHide = () => flush()
     window.addEventListener("pagehide", onHide)
@@ -237,9 +258,9 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
     async (email: string) => {
       const k = await ensureKey()
       track("signin_started", { method: "email_code", from: upgrade.from || "license" })
-      await client.startEmail(k, email)
+      await client.startEmail(k, email, locale)
     },
-    [client, ensureKey, track, upgrade.from],
+    [client, ensureKey, track, upgrade.from, locale],
   )
 
   const verifyEmail = useCallback(
@@ -466,6 +487,9 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
     afterSuccess,
     analyticsEnabled,
     setAnalyticsEnabled,
+    locale,
+    setLocale,
+    t,
   }
   return <AccountContext.Provider value={api}>{children}</AccountContext.Provider>
 }

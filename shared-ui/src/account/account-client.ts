@@ -174,7 +174,8 @@ export function createAccountClient(deps: AccountClientDeps = {}) {
       call<AccountStatus & { created: boolean }>("/guest", { installId: getInstallId(), platform, ...(signals ? { signals } : {}) }),
     status: (licenseKey: string) => call<AccountStatus>("/status", { licenseKey }),
     plans: () => call<PlansResponse>("/plans"),
-    startEmail: (licenseKey: string, email: string) => call<{ sent: boolean; email: string }>("/email/start", { licenseKey, email }),
+    startEmail: (licenseKey: string, email: string, language?: string) =>
+      call<{ sent: boolean; email: string }>("/email/start", { licenseKey, email, ...(language ? { language } : {}) }),
     verifyEmail: (licenseKey: string, email: string, code: string) =>
       call<AccountStatus>("/email/verify", { licenseKey, email, code }),
     checkout: (licenseKey: string, planSlug: string) =>

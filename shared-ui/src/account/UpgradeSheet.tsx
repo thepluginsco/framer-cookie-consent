@@ -5,7 +5,7 @@
  * copy or paste. Existing customers use the same sheet to sign in.
  */
 
-import { useEffect, useState } from "react"
+import { Fragment, useEffect, useState, type ReactNode } from "react"
 
 import { useHost } from "../host"
 import { Backdrop, Dialog, ModalHeader } from "../modals"
@@ -13,20 +13,32 @@ import { T, focusRing } from "../tokens"
 import { Button, Icon, Spinner } from "../ui"
 import { AccountApiError, formatPrice, type PlansResponse, type AccountPlan } from "./account-client"
 import { useAccount } from "./account-context"
+import { UI_LOCALES, UI_LOCALE_NAMES, fillNodes, isRtlLocale, isUiLocale, type Translate, type UiKey } from "../i18n"
 
 /** Production sites per plan (mirrors the portal's plan limits). */
 const SITES: Record<string, number> = { solo: 1, studio: 5, agency: 25, lifetime: 3 }
 const sitesFor = (slug: string) => SITES[slug.split("-")[0] ?? ""] ?? null
 
-const TAGLINE: Record<string, string> = {
-  solo: "For one website",
-  studio: "For freelancers",
-  agency: "For agencies",
-  lifetime: "Pay once, keep it",
+const TAGLINE: Record<string, UiKey> = {
+  solo: "taglineSolo",
+  studio: "taglineStudio",
+  agency: "taglineAgency",
+  lifetime: "taglineLifetime",
 }
 
-function errText(e: unknown): string {
-  return e instanceof AccountApiError ? e.message : "Something went wrong. Try again."
+function errText(e: unknown, t: Translate): string {
+  return e instanceof AccountApiError ? e.message : t("genericError")
+}
+
+/** A translated sentence with React nodes in its `{slots}`. */
+function Rich({ text, nodes }: { text: string; nodes: Record<string, ReactNode> }) {
+  return (
+    <>
+      {fillNodes(text, nodes).map((part, i) => (
+        <Fragment key={i}>{part}</Fragment>
+      ))}
+    </>
+  )
 }
 
 function Field({
@@ -83,10 +95,11 @@ function Field({
   )
 }
 
-function PlanRow({ plan, onPick, busy, strike }: { plan: AccountPlan; onPick: () => void; busy: boolean; strike?: number | null }) {
+function PlanRow({ plan, onPick, busy, strike, t }: { plan: AccountPlan; onPick: () => void; busy: boolean; strike?: number | null; t: Translate }) {
   const base = plan.slug.split("-")[0] ?? plan.slug
   const sites = sitesFor(plan.slug)
-  const per = plan.type === "lifetime" ? "once" : plan.interval === "year" ? "/yr" : "/mo"
+  const per = t(plan.type === "lifetime" ? "perOnce" : plan.interval === "year" ? "perYear" : "perMonth")
+  const tagline = TAGLINE[base]
   return (
     <button
       type="button"
@@ -116,8 +129,8 @@ function PlanRow({ plan, onPick, busy, strike }: { plan: AccountPlan; onPick: ()
           ) : null}
         </div>
         <div style={{ fontSize: 11, color: T.ink3, marginTop: 2 }}>
-          {TAGLINE[base] ?? ""}
-          {sites !== null ? ` · ${sites} live ${sites === 1 ? "site" : "sites"}` : ""}
+          {tagline ? t(tagline) : ""}
+          {sites !== null ? ` · ${sites === 1 ? t("liveSite") : t("liveSites", { n: sites })}` : ""}
         </div>
       </div>
       <div style={{ textAlign: "right" }}>
@@ -159,7 +172,7 @@ export function UpgradeSheet() {
         setPlans(p)
         setError(null)
       })
-      .catch((e: unknown) => setError(errText(e)))
+      .catch((e: unknown) => setError(errText(e, a.t)))
   }, [open, a, plans])
 
   useEffect(() => {
@@ -171,7 +184,7 @@ export function UpgradeSheet() {
   }, [stage])
 
   if (!a || !open) return null
-  const { status, liveDomain } = a
+  const { status, liveDomain, t } = a
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true)
@@ -179,7 +192,7 @@ export function UpgradeSheet() {
     try {
       await fn()
     } catch (e) {
-      setError(errText(e))
+      setError(errText(e, t))
     } finally {
       setBusy(false)
     }
@@ -197,7 +210,7 @@ export function UpgradeSheet() {
 
   const sendCode = () =>
     run(async () => {
-      if (!email.trim()) throw new AccountApiError("INVALID_EMAIL", "Enter your email address.")
+      if (!email.trim()) throw new AccountApiError("INVALID_EMAIL", t("enterEmail"))
       await a.startEmail(email.trim())
       setCode("")
       a.setStage("code")
@@ -238,31 +251,29 @@ export function UpgradeSheet() {
   const offer = plans?.offer?.active ? plans.offer : null
   const title =
     stage === "done"
-      ? "You're live"
+      ? t("titleDone")
       : stage === "email" || stage === "code"
         ? pending
-          ? "Sign in to check out"
-          : "Sign in to Consentful"
+          ? t("titleSignInCheckout")
+          : t("titleSignIn")
         : liveDomain
-          ? `Go live on ${liveDomain}`
-          : "Upgrade Consentful"
+          ? t("titleGoLive", { domain: liveDomain })
+          : t("titleUpgrade")
+  const platform = host.platformAddress ? <code>{host.platformAddress}</code> : t("previewAddresses")
 
   return (
     <Backdrop z={60} onClose={a.closeUpgrade}>
       <Dialog width={440}>
+        <div dir={isRtlLocale(a.locale) ? "rtl" : "ltr"} lang={a.locale} style={{ display: "contents" }}>
         <ModalHeader title={title} onClose={a.closeUpgrade} />
         <div style={{ padding: "16px 18px 18px", overflowY: "auto", display: "flex", flexDirection: "column", gap: 12 }}>
           {stage === "plans" ? (
             <>
               <div style={{ fontSize: 12, color: T.ink3, lineHeight: 1.55 }}>
                 {liveDomain ? (
-                  <>
-                    Free runs on {host.platformAddress ? <code>{host.platformAddress}</code> : "preview"} and staging addresses. On{" "}
-                    <strong style={{ color: T.ink }}>{liveDomain}</strong> Free shows the basic banner for 14 days, then hides it (trackers stay blocked) until you pick a plan.
-                    Every plan also unlocks the full design and all Pro features.
-                  </>
+                  <Rich text={t("plansLive")} nodes={{ platform, domain: <strong style={{ color: T.ink }}>{liveDomain}</strong> }} />
                 ) : (
-                  <>Every paid plan unlocks your live domain, the full design, your own wording and languages, geo-targeting and consent analytics. Plans differ only by site count.</>
+                  t("plansGeneric")
                 )}
               </div>
 
@@ -277,7 +288,7 @@ export function UpgradeSheet() {
                   <div style={{ flex: 1 }}>
                     <div style={{ fontSize: 13, fontWeight: 800 }}>{offer.label}</div>
                     <div style={{ fontSize: 11, opacity: 0.85, marginTop: 2 }}>
-                      3 live sites, pay once · {offer.seatsLeft} of {offer.seatsTotal} left
+                      {t("offerSub", { left: offer.seatsLeft, total: offer.seatsTotal })}
                     </div>
                   </div>
                   <div style={{ textAlign: "right" }}>
@@ -289,8 +300,8 @@ export function UpgradeSheet() {
 
               <div style={{ display: "flex", gap: 6, alignSelf: "flex-start", background: T.sunken, padding: 3, borderRadius: T.rPill }}>
                 {[
-                  ["Yearly", true],
-                  ["Monthly", false],
+                  [t("yearly"), true],
+                  [t("monthly"), false],
                 ].map(([label, y]) => (
                   <button
                     key={String(label)}
@@ -299,7 +310,7 @@ export function UpgradeSheet() {
                     style={{ border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 11.5, fontWeight: 700, padding: "5px 12px", borderRadius: T.rPill, background: yearly === y ? T.surface : "transparent", color: yearly === y ? T.ink : T.ink3, boxShadow: yearly === y ? "0 1px 2px rgba(16,24,40,.08)" : "none" }}
                   >
                     {String(label)}
-                    {y ? " · 2 months free" : ""}
+                    {y ? t("twoMonthsFree") : ""}
                   </button>
                 ))}
               </div>
@@ -310,11 +321,11 @@ export function UpgradeSheet() {
                 </div>
               ) : null}
               {shown.map((p) => (
-                <PlanRow key={p.slug} plan={p} busy={busy} onPick={() => void pick(p.slug)} />
+                <PlanRow key={p.slug} plan={p} busy={busy} t={t} onPick={() => void pick(p.slug)} />
               ))}
 
               <div style={{ fontSize: 11, color: T.ink4, lineHeight: 1.5 }}>
-                Secure checkout by Dodo Payments opens in a new tab. Prices may be shown in your local currency. This plugin unlocks on its own once you've paid.
+                {t("checkoutNote")}
               </div>
             </>
           ) : null}
@@ -322,32 +333,30 @@ export function UpgradeSheet() {
           {stage === "email" ? (
             <>
               <div style={{ fontSize: 12, color: T.ink3, lineHeight: 1.55 }}>
-                {pending
-                  ? "Your plan goes on your Consentful account, so you can use it on every site. We'll email you a 6-digit code, no password."
-                  : "Already bought Consentful? Sign in with the email you paid with and your plan is applied to this site. No key to copy."}
+                {pending ? t("emailPending") : t("emailCustomer")}
               </div>
               {a.pairing ? (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "center", padding: "6px 0" }}>
                   <div style={{ fontSize: 12, color: T.ink3, lineHeight: 1.55, textAlign: "center" }}>
-                    Finish signing in in the browser tab we opened, then click Connect. Check the tab shows this code:
+                    {t("pairingWait")}
                   </div>
                   <div style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 20, fontWeight: 700, letterSpacing: "0.18em", color: T.ink }}>{a.pairing.code}</div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11.5, color: T.ink4 }}>
-                    <Spinner /> Waiting for the browser…
+                    <Spinner /> {t("pairingWaiting")}
                   </div>
                   <Button variant="secondary" onClick={() => a.cancelBrowserSignIn()}>
-                    Cancel
+                    {t("cancel")}
                   </Button>
                 </div>
               ) : (
                 <>
                   <Button variant="secondary" full disabled={busy} onClick={() => void withBrowser()}>
-                    Continue with Google
+                    {t("continueGoogle")}
                   </Button>
-                  <div style={{ fontSize: 11, color: T.ink4, textAlign: "center" }}>or get a code by email</div>
+                  <div style={{ fontSize: 11, color: T.ink4, textAlign: "center" }}>{t("orEmail")}</div>
                   <Field value={email} onChange={setEmail} placeholder="you@company.com" inputMode="email" onEnter={() => void sendCode()} />
                   <Button variant="primary" full loading={busy} onClick={() => void sendCode()}>
-                    Email me a code
+                    {t("emailMeCode")}
                   </Button>
                 </>
               )}
@@ -357,14 +366,14 @@ export function UpgradeSheet() {
           {stage === "code" ? (
             <>
               <div style={{ fontSize: 12, color: T.ink3, lineHeight: 1.55 }}>
-                Enter the 6-digit code we sent to <strong style={{ color: T.ink }}>{email}</strong>. It expires in 10 minutes.
+                <Rich text={t("codeSent")} nodes={{ email: <strong style={{ color: T.ink }}>{email}</strong> }} />
               </div>
               <Field value={code} onChange={(v) => setCode(v.replace(/\D/g, "").slice(0, 6))} placeholder="000000" mono inputMode="numeric" maxLength={6} onEnter={() => void verify()} />
               <Button variant="primary" full loading={busy} disabled={code.length !== 6} onClick={() => void verify()}>
-                {pending ? "Verify and continue to checkout" : "Verify"}
+                {pending ? t("verifyCheckout") : t("verify")}
               </Button>
               <button type="button" onClick={() => a.setStage("email")} style={{ border: "none", background: "transparent", color: T.accentText, fontSize: 11.5, fontWeight: 700, cursor: "pointer", padding: 0, alignSelf: "flex-start" }}>
-                Use a different email or resend
+                {t("differentEmail")}
               </button>
             </>
           ) : null}
@@ -372,17 +381,17 @@ export function UpgradeSheet() {
           {stage === "waiting" ? (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "14px 4px", textAlign: "center" }}>
               <Spinner size={26} />
-              <div style={{ fontSize: 13.5, fontWeight: 700, color: T.ink }}>Waiting for your payment…</div>
+              <div style={{ fontSize: 13.5, fontWeight: 700, color: T.ink }}>{t("waitingTitle")}</div>
               <div style={{ fontSize: 12, color: T.ink3, lineHeight: 1.55, maxWidth: 340 }}>
-                Finish paying in the checkout tab. Consentful unlocks here on its own{liveDomain ? ` and activates ${liveDomain}` : ""}. You can keep this open.
+                {liveDomain ? t("waitingBodyDomain", { domain: liveDomain }) : t("waitingBody")}
               </div>
               {slow ? (
                 <div style={{ fontSize: 11.5, color: T.warn, lineHeight: 1.5 }}>
-                  Still waiting. If you've paid, click Check now. A receipt email means it went through.
+                  {t("slowNote")}
                 </div>
               ) : null}
               <div style={{ display: "flex", gap: 8 }}>
-                <Button variant="secondary" onClick={() => a.setStage("plans")}>Back to plans</Button>
+                <Button variant="secondary" onClick={() => a.setStage("plans")}>{t("backToPlans")}</Button>
                 <Button
                   variant="primary"
                   loading={busy}
@@ -390,11 +399,11 @@ export function UpgradeSheet() {
                     void run(async () => {
                       const s = await a.refresh()
                       if (s?.plan.paid) a.setStage("done")
-                      else setError("No payment yet. It can take a minute after you pay.")
+                      else setError(t("noPaymentYet"))
                     })
                   }
                 >
-                  Check now
+                  {t("checkNow")}
                 </Button>
               </div>
             </div>
@@ -403,33 +412,51 @@ export function UpgradeSheet() {
           {stage === "done" ? (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, padding: "10px 4px", textAlign: "center" }}>
               <Icon name="verified" size={36} color={T.success} />
-              <div style={{ fontSize: 14, fontWeight: 800, color: T.ink }}>{status?.plan.name ?? "Your plan"} is active</div>
+              <div style={{ fontSize: 14, fontWeight: 800, color: T.ink }}>{t("doneTitle", { plan: status?.plan.name ?? t("yourPlan") })}</div>
               <div style={{ fontSize: 12, color: T.ink3, lineHeight: 1.55, maxWidth: 340 }}>
-                {liveDomain
-                  ? `We're activating ${liveDomain} now. Update the banner on the Publish tab, then publish your site so the full banner goes live.`
-                  : "Your Pro controls are unlocked on this site. Your key is saved on your account, so other sites only need a sign-in."}
+                {liveDomain ? t("doneDomain", { domain: liveDomain }) : t("doneNoDomain")}
               </div>
-              <Button variant="primary" onClick={a.closeUpgrade}>Done</Button>
+              <Button variant="primary" onClick={a.closeUpgrade}>{t("done")}</Button>
             </div>
           ) : null}
 
           {error ? <div style={{ fontSize: 11.5, color: T.danger, fontWeight: 600, lineHeight: 1.5 }}>{error}</div> : null}
 
           {stage === "plans" ? (
-            <div style={{ borderTop: `1px solid ${T.hairline}`, paddingTop: 10, fontSize: 11.5, color: T.ink3 }}>
+            <div style={{ borderTop: `1px solid ${T.hairline}`, paddingTop: 10, fontSize: 11.5, color: T.ink3, display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
               {a.signedIn ? (
-                <>Signed in as {status?.account?.email}</>
+                <>{t("signedInAs", { email: status?.account?.email ?? "" })}</>
               ) : (
                 <>
-                  Already a customer?{" "}
+                  {t("alreadyCustomer")}{" "}
                   <button type="button" onClick={() => { setPending(null); a.setStage("email") }} style={{ border: "none", background: "transparent", color: T.accentText, fontWeight: 700, cursor: "pointer", padding: 0, fontSize: 11.5 }}>
-                    Sign in
+                    {t("signIn")}
                   </button>{" "}
-                  to apply your plan here.
+                  {t("toApply")}
                 </>
               )}
+              </div>
+              <label style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }} title={t("language")}>
+                <Icon name="translate" size={15} color={T.ink4} />
+                <select
+                  aria-label={t("language")}
+                  value={a.locale}
+                  onChange={(e) => {
+                    if (isUiLocale(e.target.value)) a.setLocale(e.target.value)
+                  }}
+                  style={{ border: "none", background: "transparent", color: T.ink3, fontSize: 11.5, fontFamily: "inherit", cursor: "pointer", padding: 0 }}
+                >
+                  {UI_LOCALES.map((l) => (
+                    <option key={l} value={l}>
+                      {UI_LOCALE_NAMES[l]}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
           ) : null}
+        </div>
         </div>
       </Dialog>
     </Backdrop>
