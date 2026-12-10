@@ -195,8 +195,11 @@ export function returnUrl(shop: string, apiKey: string): string {
   return `https://admin.shopify.com/store/${shop.replace(/\.myshopify\.com$/, "")}/apps/${apiKey}?billing=1`
 }
 
-const CREATE = `mutation Create($name: String!, $returnUrl: URL!, $test: Boolean, $lineItems: [AppSubscriptionLineItemInput!]!) {
-  appSubscriptionCreate(name: $name, returnUrl: $returnUrl, test: $test, lineItems: $lineItems) {
+/** Free days before the first charge (plan §18 F6: the 14-day live trial, Shopify-billed). */
+export const SHOPIFY_TRIAL_DAYS = 14
+
+const CREATE = `mutation Create($name: String!, $returnUrl: URL!, $test: Boolean, $trialDays: Int, $lineItems: [AppSubscriptionLineItemInput!]!) {
+  appSubscriptionCreate(name: $name, returnUrl: $returnUrl, test: $test, trialDays: $trialDays, lineItems: $lineItems) {
     confirmationUrl
     userErrors { field message }
   }
@@ -220,6 +223,8 @@ export async function createSubscription(
       name: plan.name,
       returnUrl: returnUrl(shop, env.SHOPIFY_API_KEY),
       test: env.SHOPIFY_BILLING_TEST === "true",
+      // Shopify only applies trial days once per shop and app.
+      trialDays: SHOPIFY_TRIAL_DAYS,
       lineItems: [
         {
           plan: {

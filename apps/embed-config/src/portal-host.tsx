@@ -227,6 +227,12 @@ function PortalSettingsProvider({ siteId, children }: { siteId: string; children
       publishSubtitle: "Paste the snippet once — then every Publish goes live automatically.",
       // Signed in through the dashboard: no key to paste, no License tab.
       showLicenseTab: false,
+      // Events from the dashboard builder (§9.6 gap); upgrades go to Billing.
+      inPluginAccount: true,
+      accountPlatform: "embed_portal",
+      openPlans: () => {
+        window.open("/billing", "_blank", "noopener")
+      },
       PublishAction: PortalPublishAction,
       publisher: makePublisher(siteId),
     }),

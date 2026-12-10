@@ -109,6 +109,14 @@ export interface HostServices {
    * "webflow", …). Defaults to "framer".
    */
   accountPlatform?: string
+  /**
+   * Hosts that bill outside Dodo (Shopify Billing) or have their own plans
+   * page (the portal builder, the embed page) set this: the editor still sends
+   * account events, but every upgrade prompt calls this instead of opening the
+   * in-plugin upgrade sheet, and no guest key / live trial is started here.
+   * (§9.6 gap: events on Shopify + Direct Embed, plan 10 Dec.)
+   */
+  openPlans?: (from: string) => void
   /** Override the shared License panel (rarely needed; defaults to `LicensePanel`). */
   LicensePanel?: ComponentType<{ m: ConsentfulModel }>
 

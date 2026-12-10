@@ -313,6 +313,11 @@ const shopifyHost: HostServices = {
   showLicenseTab: true,
   // Shopify App Store: plans are bought through Shopify Billing only (P3 #3).
   LicensePanel: ShopifyBillingPanel,
+  // Events + go-live prompts, billed through Shopify (§9.6 gap): upgrade
+  // prompts open the plan picker in the License tab, never a Dodo checkout.
+  inPluginAccount: true,
+  accountPlatform: "shopify",
+  openPlans: () => window.dispatchEvent(new CustomEvent("consentful:open-tab", { detail: "license" })),
   PublishAction: ShopifyPublishAction,
   publisher: shopifyPublisher,
 }

@@ -17,6 +17,7 @@ import {
   DEFAULT_CONFIG,
   mergeConfig,
   parse,
+  PORTAL_DASHBOARD_URL,
   RUNTIME_VERSION,
   serialize,
   type CookieConsentConfig,
@@ -161,6 +162,13 @@ const embedHost: HostServices = {
   footerNote: `runtime ${RUNTIME_VERSION} · jsDelivr`,
   publishSubtitle: "Copy the snippet into your site's <head> — re-copy it after any change.",
   showLicenseTab: true,
+  // Events from the standalone embed builder (§9.6 gap); upgrades go to the
+  // portal's pricing page.
+  inPluginAccount: true,
+  accountPlatform: "embed",
+  openPlans: () => {
+    window.open(`${PORTAL_DASHBOARD_URL}/pricing`, "_blank", "noopener")
+  },
   PublishAction: EmbedPublishAction,
 }
 

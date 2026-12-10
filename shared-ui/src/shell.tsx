@@ -114,6 +114,15 @@ export function ConsentfulShell() {
   const lic = (typeof __CC_FREE_CORE__ !== "undefined" && __CC_FREE_CORE__) ? null : useLicense({ autoCheck: !(typeof __CF_NO_CUSTOM_ENDPOINTS__ !== "undefined" && __CF_NO_CUSTOM_ENDPOINTS__) })
 
   const [tab, setTab] = useState<TabId>("categories")
+  // Hosts can jump to a tab (Shopify's plan picker lives in the License tab).
+  useEffect(() => {
+    const onOpenTab = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail
+      if (id === "license") setTab(id)
+    }
+    window.addEventListener("consentful:open-tab", onOpenTab)
+    return () => window.removeEventListener("consentful:open-tab", onOpenTab)
+  }, [])
   const [previewMode, setPreviewMode] = useState<PreviewMode>("banner")
   const [previewOpen, setPreviewOpen] = useState(false)
   const [modal, setModal] = useState<null | "category" | "script" | "scan">(null)
@@ -509,7 +518,7 @@ export function ConsentfulShell() {
       {modal === "category" && <AddCategoryModal m={m} onClose={() => setModal(null)} />}
       {modal === "script" && <AddScriptModal m={m} onClose={() => setModal(null)} />}
       {(typeof __CF_NO_CUSTOM_ENDPOINTS__ !== "undefined" && __CF_NO_CUSTOM_ENDPOINTS__) ? null : modal === "scan" && <ScanTrackersModal m={m} onClose={() => setModal(null)} />}
-      {host.inPluginAccount ? <UpgradeSheet /> : null}
+      {host.inPluginAccount && !host.openPlans ? <UpgradeSheet /> : null}
     </div>
   )
   // `host` is fixed for the app's lifetime, so the provider never mounts/unmounts.

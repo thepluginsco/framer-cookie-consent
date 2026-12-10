@@ -313,10 +313,12 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
 
   const openUpgrade = useCallback(
     (from: string, stage: "plans" | "email" = "plans") => {
+      track("paywall_shown", { from, live_domain: liveDomain ? true : false, ...(host.openPlans ? { kind: "host_plans" } : {}) })
+      // Host billing (Shopify) or its own plans page (portal, embed page).
+      if (host.openPlans) return host.openPlans(from)
       setUpgrade({ open: true, from, stage })
-      track("paywall_shown", { from, live_domain: liveDomain ? true : false })
     },
-    [track, liveDomain],
+    [track, liveDomain, host],
   )
 
   // Plan §18 F6: the 14-day live trial is counted from a free seat on the
@@ -324,6 +326,8 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
   // and activate it once; the server then serves the basic banner on the
   // live domain for the trial. A site with any key already is left alone.
   const startLiveTrial = () => {
+    // Host-billed platforms run their own trial (Shopify Billing trial days).
+    if (host.openPlans) return
     if (lic && !lic.key && lic.status !== "validating") {
       void ensureKey()
         .then((k) => lic.enterKey(k))
