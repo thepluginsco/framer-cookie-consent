@@ -136,6 +136,8 @@ export function saveAccountKey(key: string | null): void {
 export interface AccountClientDeps {
   fetchFn?: typeof fetch
   apiBase?: string
+  /** Sent with every POST for the server's minimum-version gate. */
+  clientVersion?: string
 }
 
 export function createAccountClient(deps: AccountClientDeps = {}) {
@@ -148,7 +150,8 @@ export function createAccountClient(deps: AccountClientDeps = {}) {
       res = await fetchFn(base + "/v1/account" + path, {
         method: body ? "POST" : "GET",
         headers: body ? { "Content-Type": "application/json", Accept: "application/json" } : { Accept: "application/json" },
-        ...(body ? { body: JSON.stringify(body) } : {}),
+        // clientVersion: the server's minimum-version gate (plan §5 item 6).
+        ...(body ? { body: JSON.stringify(deps.clientVersion ? { ...body, clientVersion: deps.clientVersion } : body) } : {}),
       })
     } catch {
       throw new AccountApiError("NETWORK", "Couldn't reach Consentful. Check your connection and try again.")

@@ -110,7 +110,7 @@ const today = () => new Date().toISOString().slice(0, 10)
 
 export function AccountProvider({ lic, children, platform = "framer" }: { lic: LicenseApi | null; children: ReactNode; platform?: string }) {
   const host = useHost()
-  const client = useMemo(() => createAccountClient(), [])
+  const client = useMemo(() => createAccountClient({ clientVersion: host.runtimeVersion }), [host.runtimeVersion])
   const [status, setStatus] = useState<AccountStatus | null>(null)
   const [upgrade, setUpgrade] = useState<{ open: boolean; from: string; stage: UpgradeStage }>({ open: false, from: "", stage: "plans" })
   const [liveHost, setLiveHost] = useState<string | null>(null)
