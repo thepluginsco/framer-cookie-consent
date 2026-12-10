@@ -165,15 +165,6 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
   const sitePaid = !!lic && lic.status === "active" && lic.tier !== "trial"
   const liveDomain = liveHost && !isPreviewHost(liveHost) && !sitePaid ? liveHost : null
 
-  // N7: a live domain on Free shows no banner. Count it once a day per domain.
-  useEffect(() => {
-    if (!liveDomain) return
-    const mark = `${today()}:${liveDomain}`
-    if (lsGet(LIMIT_SEEN_KEY) === mark) return
-    lsSet(LIMIT_SEEN_KEY, mark)
-    track("limit_reached", { reason: "live_domain" })
-  }, [liveDomain, track])
-
   /* ---- auto-activate a paid account key on this site -------------------- */
   const applied = useRef<string | null>(null)
   useEffect(() => {
@@ -309,6 +300,21 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
     },
     [track, liveDomain],
   )
+
+  // N7 / plan §18 F7: a live domain on Free shows no banner. Once a day per
+  // domain, count it AND open the upgrade sheet. Before, only the Publish and
+  // License tabs showed a notice, so most people who hit the limit never saw
+  // an offer (PostHog, 10 Dec: 34 hit the limit, 12 saw a paywall).
+  useEffect(() => {
+    if (!liveDomain) return
+    const mark = `${today()}:${liveDomain}`
+    if (lsGet(LIMIT_SEEN_KEY) === mark) return
+    lsSet(LIMIT_SEEN_KEY, mark)
+    track("limit_reached", { reason: "live_domain", source: "plugin" })
+    openUpgrade("live_domain_detected")
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveDomain])
+
   const closeUpgrade = useCallback(() => {
     stopPolling()
     setUpgrade((u) => ({ ...u, open: false }))

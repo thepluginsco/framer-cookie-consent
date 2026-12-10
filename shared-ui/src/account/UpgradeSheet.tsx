@@ -245,7 +245,7 @@ export function UpgradeSheet() {
                 {liveDomain ? (
                   <>
                     Free runs on {host.platformAddress ? <code>{host.platformAddress}</code> : "preview"} and staging addresses. On{" "}
-                    <strong style={{ color: T.ink }}>{liveDomain}</strong> the banner stays hidden (trackers stay blocked) until you pick a plan.
+                    <strong style={{ color: T.ink }}>{liveDomain}</strong> Free shows the basic banner for 14 days, then hides it (trackers stay blocked) until you pick a plan.
                     Every plan also unlocks the full design and all Pro features.
                   </>
                 ) : (

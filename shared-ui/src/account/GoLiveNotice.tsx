@@ -18,10 +18,10 @@ export function GoLiveNotice({ from }: { from: string }) {
       <div style={{ display: "flex", alignItems: "flex-start", gap: 9 }}>
         <Icon name="public" size={19} color={T.warn} style={{ marginTop: 1 }} />
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 13, fontWeight: 700, color: T.ink, letterSpacing: "-.01em" }}>{a.liveDomain} needs a plan to show the banner</div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: T.ink, letterSpacing: "-.01em" }}>{a.liveDomain} needs a plan to keep the banner</div>
           <div style={{ fontSize: 11.5, color: T.ink2, marginTop: 3, lineHeight: 1.5 }}>
             Free runs on {host.platformAddress ? <code>{host.platformAddress}</code> : "preview"} and staging addresses. On your live domain the
-            banner stays hidden and trackers stay blocked until you upgrade. It takes a minute, inside this plugin.
+            banner shows for a 14-day trial, then stays hidden (trackers blocked) until you upgrade. It takes a minute, inside this plugin.
           </div>
         </div>
       </div>
