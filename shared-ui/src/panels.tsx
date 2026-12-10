@@ -635,6 +635,7 @@ function blankVariant(index: number): CfgVariant {
  */
 function AbTestCard({ m }: { m: ConsentfulModel }) {
   const { cfg } = m
+  const account = useAccount()
   const isPro = cfg.plan === "pro"
   const variants = cfg.abVariants
 
@@ -647,6 +648,7 @@ function AbTestCard({ m }: { m: ConsentfulModel }) {
     if (!cfg.abTestEnabled && variants.length < 2) {
       m.setAbVariants((vs) => [...vs, ...Array.from({ length: 2 - vs.length }, (_, k) => blankVariant(vs.length + k))])
     }
+    if (!cfg.abTestEnabled) account?.track("feature_used", { feature: "ab_test" })
     m.setAbEnabled(!cfg.abTestEnabled)
   }
 

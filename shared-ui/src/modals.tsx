@@ -10,6 +10,7 @@ import type { ReactNode } from "react"
 import logoMark from "./assets/logo-mark.png"
 import { VENDOR_TEMPLATES, vendorScriptUrl, type ScriptType } from "@framer-cookie-consent/shared"
 import { useHost, type ScanResult } from "./host"
+import { useAccount } from "./account/account-context"
 import { T, focusRing } from "./tokens"
 import { Icon, Segmented, Toggle, HoverButton, Button, Spinner } from "./ui"
 import { catColor, trackerAlreadyManaged, CAT_NAME, type Cfg, type ConsentfulModel } from "./model"
@@ -515,6 +516,7 @@ function trackerCatLabel(m: ConsentfulModel, catId: string): string {
 
 export function ScanTrackersModal({ m, onClose }: { m: ConsentfulModel; onClose: () => void }) {
   const host = useHost()
+  const account = useAccount()
   const [result, setResult] = useState<ScanResult | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
 
@@ -530,6 +532,7 @@ export function ScanTrackersModal({ m, onClose }: { m: ConsentfulModel; onClose:
     scan().then((r) => {
       if (!active) return
       setResult(r)
+      account?.track("feature_used", { feature: "scan", ok: r.ok, found: r.ok ? r.trackers.length : 0 })
       if (r.ok) {
         const preselect = r.trackers
           .filter((t) => t.value.trim().length > 0 && !trackerAlreadyManaged(managedScripts, t))

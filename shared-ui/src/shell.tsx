@@ -711,6 +711,8 @@ function HeaderPublish({
   // Stable per host (the publisher object never changes), so calling it here is
   // a normal unconditional hook call.
   const blocker = publisher.useLiveBlocker?.() ?? null
+  const account = useAccount()
+  const host = useHost()
 
   // Results fade after a few seconds; warnings stay until the next publish or
   // until the blocker clears (e.g. the merchant turned the app embed on).
@@ -728,7 +730,13 @@ function HeaderPublish({
     setFlash(null)
     try {
       const r = await publisher.publish(config)
-      if (r.ok) markPublished(config)
+      if (r.ok) {
+        markPublished(config)
+        account?.track("feature_used", { feature: "banner_publish" })
+        // Framer counts its success in its own install path (framerHost); the
+        // other hosts get first_value and the after-success sheet here.
+        if (host.accountPlatform && host.accountPlatform !== "framer") account?.afterSuccess("publish_banner")
+      }
       // Opening the Publish tab is the feedback; no header message to squeeze the bar.
       if (r.needsSetup) onNeedsSetup()
       else setFlash({ ok: r.ok, ...(r.warning ? { warning: true } : {}), text: r.message })
