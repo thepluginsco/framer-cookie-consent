@@ -30,6 +30,17 @@ export interface WixSession {
   siteName?: string;
 }
 
+/** Result of {@link WixDataClient.billingSync}. `error` set when billing is unreachable or not configured. */
+export interface BillingSync {
+  licenseKey?: string;
+  planSlug?: string | null;
+  active?: boolean;
+  status?: string;
+  currentPeriodEnd?: string | null;
+  upgradeUrl?: string;
+  error?: string;
+}
+
 /** Config for the browser data client. */
 export interface DataClientOptions {
   /**
@@ -76,6 +87,21 @@ export class WixDataClient {
     if (res.status === 404) return null;
     if (!res.ok) throw new Error(`Worker config load failed (${res.status})`);
     return parse(await res.text());
+  }
+
+  /**
+   * Sync the site's Wix plan with the portal (plan L7) -> the licence key to
+   * activate, the plan, and Wix's upgrade page for this site.
+   */
+  async billingSync(instance: string): Promise<BillingSync> {
+    const res = await this.doFetch(`${this.base}/api/billing/sync`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ instance }),
+    });
+    const data = (await res.json().catch(() => ({}))) as BillingSync & { error?: string };
+    if (!res.ok) return { ...data, error: data.error ?? `Billing sync failed (${res.status})` };
+    return data;
   }
 
   /** Remove the loader from the site (and drop its stored config). */

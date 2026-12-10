@@ -18,6 +18,9 @@
  *   POST /api/remove   {instance}          → removeWixLoader + drop config
  *   GET  /api/wix/config/<siteKey>         → PUBLIC: the site's config JSON
  *   GET  /runtime.js                       → 302 to the pinned runtime bundle
+ *   POST /api/billing/sync {instance}      → read the site's Wix plan, sync it
+ *                                            to the portal → {licenseKey, …}
+ *   POST /webhooks/wix                     → Wix paid-plan webhooks (RS256 JWT)
  *
  * Auth: every `/api/*` write verifies the dashboard's signed app instance with
  * the app secret ({@link verifyInstance}) and derives the site from it — the
@@ -40,6 +43,16 @@ import {
   WIX_CONFIG_PATH,
 } from "@framer-cookie-consent/shared";
 import { createAccessToken, verifyInstance } from "./oauth.js";
+import {
+  eventFromClaims,
+  isBillingEvent,
+  readBilling,
+  syncToPortal,
+  upgradeUrl,
+  verifyWebhookJwt,
+  type WixBillingEnv,
+  type WixBillingState,
+} from "./billing.js";
 import { WixApiClient } from "./wix-api-client.js";
 
 /** Minimal KV namespace surface (avoids a hard dep on @cloudflare/workers-types). */
@@ -61,7 +74,16 @@ export interface Env {
   ASSETS?: { fetch(request: Request): Promise<Response> };
   /** Test seam: the fetch used for Wix calls. */
   fetchImpl?: typeof fetch;
+  /** Wix Billing (plan L7): portal origin, e.g. https://consentful.theplugins.co. */
+  PORTAL_API_URL?: string;
+  /** Shared with the portal API (`WIX_BRIDGE_SECRET` there too). Secret. */
+  WIX_BRIDGE_SECRET?: string;
+  /** The app's webhook public key (PEM) from the Webhooks page on dev.wix.com. */
+  WIX_WEBHOOK_PUBLIC_KEY?: string;
 }
+
+/** Wix webhooks land here (set as the callback URL for the paid-plan events). */
+export const WIX_WEBHOOK_PATH = "/webhooks/wix";
 
 const JSON_HEADERS = { "Content-Type": "application/json" } as const;
 
@@ -104,6 +126,11 @@ export default {
       });
     }
 
+    if (url.pathname === WIX_WEBHOOK_PATH) {
+      if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+      return handleWebhook(request, env);
+    }
+
     if (url.pathname.startsWith("/api/")) {
       if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: API_CORS });
       try {
@@ -116,6 +143,8 @@ export default {
             return await handleApi(request, env, "config");
           case "/api/remove":
             return await handleApi(request, env, "remove");
+          case "/api/billing/sync":
+            return await handleBillingSync(request, env);
           default:
             return json({ error: "not_found" }, 404);
         }
@@ -238,6 +267,72 @@ async function handleApi(
   await storeConfig(env, site.siteKey, body.config);
   const result = await installWixLoader(client, site.siteKey);
   return json(result);
+}
+
+/** Billing needs every value set; returns them typed, or null when not configured. */
+function billingEnv(env: Env): WixBillingEnv | null {
+  if (!env.WIX_APP_ID || !env.PORTAL_API_URL || !env.WIX_BRIDGE_SECRET) return null;
+  return { WIX_APP_ID: env.WIX_APP_ID, PORTAL_API_URL: env.PORTAL_API_URL, WIX_BRIDGE_SECRET: env.WIX_BRIDGE_SECRET };
+}
+
+function siteToken(env: Env, instanceId: string): Promise<string> {
+  return createAccessToken({
+    appId: env.WIX_APP_ID,
+    appSecret: env.WIX_APP_SECRET,
+    instanceId,
+    ...(env.fetchImpl ? { fetchImpl: env.fetchImpl } : {}),
+  });
+}
+
+/**
+ * POST /api/billing/sync {instance}: the dashboard's License tab calls this on
+ * open. Reads the site's plan from Wix, syncs it to the portal and returns the
+ * licence key to activate, plus Wix's upgrade page for this site.
+ */
+async function handleBillingSync(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const site = await siteKeyFrom(await readBody(request), env);
+  if (!site) return json({ error: "invalid_instance" }, 401);
+  const upgrade = upgradeUrl(env.WIX_APP_ID, site.instanceId);
+  const benv = billingEnv(env);
+  if (!benv) return json({ error: "Billing is not configured yet.", upgradeUrl: upgrade }, 503);
+  try {
+    const token = await siteToken(env, site.instanceId);
+    const state = await readBilling(site.instanceId, token, env.fetchImpl ?? fetch);
+    const info = await siteInfo(env, site.instanceId);
+    const result = await syncToPortal(state, benv, info, env.fetchImpl ?? fetch);
+    return json({ ...result, currentPeriodEnd: state.currentPeriodEnd, upgradeUrl: upgrade });
+  } catch (err) {
+    console.error("[consentful-wix] billing sync", err instanceof Error ? err.message : err);
+    return json({ error: "Couldn't reach Wix billing. Try again in a moment.", upgradeUrl: upgrade }, 502);
+  }
+}
+
+/**
+ * POST /webhooks/wix: Wix sends a JWT (RS256, the app's webhook key) for app
+ * instance events. For plan events we re-read the site's plan from Wix (the
+ * payload only tells us which site) and sync it; an uninstall drops the site
+ * to Free. Non-2xx makes Wix retry, which we want when the portal is down.
+ */
+async function handleWebhook(request: Request, env: Env): Promise<Response> {
+  const claims = await verifyWebhookJwt(await request.text(), env.WIX_WEBHOOK_PUBLIC_KEY ?? "");
+  if (!claims) return new Response("Unauthorized", { status: 401 });
+  const event = eventFromClaims(claims);
+  const benv = billingEnv(env);
+  if (!event || !benv || !isBillingEvent(event.eventType)) return new Response(null, { status: 200 });
+  try {
+    let state: WixBillingState;
+    if (event.removed) {
+      state = { instanceId: event.instanceId, status: "REMOVED", planSlug: null, currentPeriodEnd: null };
+    } else {
+      state = await readBilling(event.instanceId, await siteToken(env, event.instanceId), env.fetchImpl ?? fetch);
+    }
+    await syncToPortal(state, benv, {}, env.fetchImpl ?? fetch);
+    return new Response(null, { status: 200 });
+  } catch (err) {
+    console.error("[consentful-wix] webhook", event.eventType, err instanceof Error ? err.message : err);
+    return new Response("Sync failed", { status: 503 });
+  }
 }
 
 /** Merge a config partial to a full config and persist it (license stripped). */

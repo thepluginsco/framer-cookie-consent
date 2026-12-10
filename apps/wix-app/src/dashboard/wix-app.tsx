@@ -40,12 +40,15 @@ import {
 } from "@framer-cookie-consent/shared-ui"
 
 import { WixDataClient } from "./data-client"
+import { makeWixBillingPanel } from "./wix-billing-panel"
 import { inWixHost, signedInstance } from "./wix-host"
 
 const STORAGE_KEY = "consentful.wix.config"
 // Empty = same origin: the Worker serves this dashboard page. Set for local dev.
 const WORKER_BASE = (import.meta.env?.VITE_WORKER_BASE as string | undefined) ?? ""
 const client = new WixDataClient({ workerBase: WORKER_BASE })
+// Plans are billed by Wix (App Market rule), so the License tab is Wix's own.
+const WixBillingPanel = makeWixBillingPanel(client)
 
 const NOT_IN_WIX = "Open Consentful from your Wix dashboard to publish."
 
@@ -247,6 +250,7 @@ const wixHost: HostServices = {
   footerNote: `runtime ${RUNTIME_VERSION} · Wix`,
   publishSubtitle: "Install the banner on this Wix site from here, then publish your site.",
   showLicenseTab: true,
+  LicensePanel: WixBillingPanel,
   PublishAction: WixPublishAction,
   publisher: wixPublisher,
 }

@@ -83,3 +83,32 @@ it in sync — regenerate it if the Worker URL changes.
 Every `/api/*` write verifies the dashboard's signed app instance (HMAC-SHA256
 with the app secret) and derives the site from it — callers never name a site,
 so one site's dashboard can't write another's config or scripts.
+
+## Wix Billing (plan L7)
+
+Apps on the Wix App Market charge through Wix, so this app never links to the
+Dodo checkout. Same loop as the Shopify app (`apps/shopify-app/src/billing.ts`):
+
+- **Pricing page (dev.wix.com):** three packages with vendor product ids
+  `solo`, `studio`, `agency`, each monthly and yearly, a 14-day free trial,
+  USD prices as in `src/billing.ts` (`WIX_PLANS`, same as the portal).
+- **License tab** (`src/dashboard/wix-billing-panel.tsx`): shows the plan,
+  **Upgrade** opens Wix's upgrade page for this site, and on every open (and
+  when the tab regains focus) it calls `POST /api/billing/sync`.
+- **Sync** (`src/worker.ts`): verifies the signed instance, reads the plan
+  from `GET /apps/v1/instance` (`instance.billing`), and calls the portal's
+  `POST /v1/account/wix/sync` (Bearer `WIX_BRIDGE_SECRET`). The portal keeps
+  one licence per Wix site, moves it onto the plan or back to Free, and
+  returns the key; the dashboard activates it for the site's domain.
+- **Webhooks** (`POST /webhooks/wix`): subscribe to the app-instance paid-plan
+  events (purchased, changed, auto-renewal cancelled, plan converted) and
+  *App Instance Removed*. Bodies are RS256 JWTs verified with
+  `WIX_WEBHOOK_PUBLIC_KEY`; the plan is always re-read from Wix, and an
+  uninstall drops the site to Free. A failed portal call returns 503 so Wix
+  retries.
+
+To switch it on: set the two secrets above (and `WIX_BRIDGE_SECRET` on the
+portal API), create the packages, add the webhook URL
+`https://consentful-wix.thepluginsco.workers.dev/webhooks/wix`, redeploy.
+Tests: `tests/wix-billing.test.ts` (plugin) and `__tests__/wix-sync.test.ts`
+(portal API).

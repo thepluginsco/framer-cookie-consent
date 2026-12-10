@@ -24,6 +24,11 @@ run_worker_first = ["/api/*", "/runtime.js"]
 # Public vars (the secret goes via `wrangler secret put`).
 [vars]
 WIX_APP_ID = "8e3924a2-1065-41e3-b69b-b5869300378c"   # Wix app id (OAuth client_id)
+# Wix Billing (plan L7): the portal the Worker syncs each site's plan to.
+PORTAL_API_URL = "https://consentful.theplugins.co"
+# Secrets for billing (never commit):
+#   wrangler secret put WIX_BRIDGE_SECRET        # same value as the portal API's WIX_BRIDGE_SECRET
+#   wrangler secret put WIX_WEBHOOK_PUBLIC_KEY   # PEM from the app's Webhooks page
 
 # Per-site config store (config:<siteKey> -> serialized config JSON), served to
 # the published-site bootstrap at GET /api/wix/config/<siteKey>.
