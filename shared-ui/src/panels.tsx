@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react"
 import type { CSSProperties } from "react"
 
-import { WORDPRESS_PRO_URL, isPlaceholderLink, isPublicHttpsUrl, isSafeLink, upgradeLink, packCategory, packText, buildEmbedSnippet, generateCookiePolicy, generatePrivacyPolicy, auditAccessibility, generateAccessibilityReport, buildAccessibilityBadge, type EmbedForm, type A11yStatus, type ShowRegion } from "@framer-cookie-consent/shared"
+import { PORTAL_API_BASE, parse, WORDPRESS_PRO_URL, isPlaceholderLink, isPublicHttpsUrl, isSafeLink, upgradeLink, packCategory, packText, buildEmbedSnippet, generateCookiePolicy, generatePrivacyPolicy, auditAccessibility, generateAccessibilityReport, buildAccessibilityBadge, type EmbedForm, type A11yStatus, type ShowRegion } from "@framer-cookie-consent/shared"
 import { useHost } from "./host"
 import { useAccount } from "./account/account-context"
 import { GoLiveNotice } from "./account/GoLiveNotice"
@@ -2228,6 +2228,122 @@ function AccessibilityCard() {
   )
 }
 
+/* -------------------------------------------------------------------------- */
+/* Banner presets (Pro, plan P3 #6)                                           */
+/* -------------------------------------------------------------------------- */
+
+type PresetRow = { id: string; name: string; updatedAt: string }
+
+async function presetsCall<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  const res = await fetch(`${PORTAL_API_BASE}/v1/account/presets${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  })
+  const data = (await res.json().catch(() => ({}))) as T & { error?: { message?: string } }
+  if (!res.ok) throw new Error(data.error?.message ?? "Couldn't reach Consentful. Try again.")
+  return data
+}
+
+/**
+ * Save this banner as a named preset, or apply one saved earlier: the same
+ * banner on every client site, on any platform. The licence key identifies the
+ * account; presets never carry a key. Applying keeps this site's licence.
+ */
+function PresetsCard({ m }: { m: ConsentfulModel }) {
+  const { config, update } = useSettingsContext()
+  const isPro = m.cfg.plan === "pro"
+  const key = config.license.key
+  const [items, setItems] = useState<PresetRow[] | null>(null)
+  const [name, setName] = useState("")
+  const [busy, setBusy] = useState<string | null>(null)
+  const [note, setNote] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!isPro || !key) return
+    let live = true
+    presetsCall<{ items: PresetRow[] }>("", { licenseKey: key })
+      .then((r) => live && setItems(r.items))
+      .catch((e: unknown) => live && setNote(e instanceof Error ? e.message : String(e)))
+    return () => {
+      live = false
+    }
+  }, [isPro, key])
+
+  const save = async () => {
+    if (!key || !name.trim()) return
+    setBusy("save")
+    setNote(null)
+    try {
+      const existing = items?.find((p) => p.name.toLowerCase() === name.trim().toLowerCase())
+      const r = await presetsCall<PresetRow>("/save", { licenseKey: key, name: name.trim(), config, ...(existing ? { id: existing.id } : {}) })
+      setItems((all) => [r, ...(all ?? []).filter((p) => p.id !== r.id)])
+      setName("")
+      setNote(existing ? `Updated “${r.name}”.` : `Saved “${r.name}”.`)
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const apply = async (p: PresetRow) => {
+    if (!key) return
+    setBusy(p.id)
+    setNote(null)
+    try {
+      const r = await presetsCall<{ config: Record<string, unknown> }>("/get", { licenseKey: key, id: p.id })
+      const next = parse(JSON.stringify(r.config))
+      update((prev) => ({ ...next, license: prev.license }))
+      setNote(`Applied “${p.name}”. Check it in the preview, then publish.`)
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <Card>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+        <Eyebrow>Presets</Eyebrow>
+        {isPro ? null : <ProChip />}
+      </div>
+      <div style={{ fontSize: 11.5, color: T.ink3, lineHeight: 1.5, marginBottom: isPro ? 10 : 0 }}>
+        Save this banner and reuse it on your other sites, on any platform. Manage presets on the All sites page of your
+        dashboard.
+      </div>
+      {!isPro ? null : !key ? (
+        <div style={{ fontSize: 11.5, color: T.ink3 }}>Activate your licence key to use presets.</div>
+      ) : (
+        <>
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <div style={{ flex: 1 }}>
+              <TextInput value={name} onChange={setName} placeholder="Preset name, e.g. Agency default" />
+            </div>
+            <Button variant="secondary" size="sm" icon="bookmark_add" loading={busy === "save"} disabled={busy !== null || !name.trim()} onClick={() => void save()}>
+              Save
+            </Button>
+          </div>
+          {items && items.length > 0 ? (
+            <div style={{ marginTop: 10, display: "flex", flexDirection: "column" }}>
+              {items.map((p, i) => (
+                <div key={p.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "7px 0", borderTop: i ? `1px solid ${T.hairline}` : "none" }}>
+                  <span style={{ fontSize: 12.5, color: T.ink, fontWeight: 600 }}>{p.name}</span>
+                  <Button variant="secondary" size="sm" loading={busy === p.id} disabled={busy !== null} onClick={() => void apply(p)}>
+                    Apply
+                  </Button>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </>
+      )}
+      {note ? <div style={{ fontSize: 11, color: T.ink2, marginTop: 8, lineHeight: 1.5 }}>{note}</div> : null}
+    </Card>
+  )
+}
+
 export function PublishPanel({ m }: { m: ConsentfulModel }) {
   const host = useHost()
   const checklist = ["Configuration is valid", `Runtime pinned to ${host.runtimeVersion}`, "Consent Mode signals default to denied"]
@@ -2257,6 +2373,8 @@ export function PublishPanel({ m }: { m: ConsentfulModel }) {
       <host.PublishAction m={m} />
 
       <GoLiveNotice from="publish_tab" />
+
+      {(typeof __CF_NO_CUSTOM_ENDPOINTS__ !== "undefined" && __CF_NO_CUSTOM_ENDPOINTS__) || (typeof __CC_FREE_CORE__ !== "undefined" && __CC_FREE_CORE__) ? null : <PresetsCard m={m} />}
 
       <Card>
         <Eyebrow style={{ marginBottom: 8 }}>What gets added to your site</Eyebrow>
