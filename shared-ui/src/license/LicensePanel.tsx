@@ -16,7 +16,7 @@ import { PORTAL_API_BASE, PORTAL_DASHBOARD_URL, type LicenseTier } from "@framer
 import { useHost } from "../host"
 import type { ConsentfulModel } from "../model"
 import { T } from "../tokens"
-import { Button, Card, Eyebrow, Icon } from "../ui"
+import { Button, Card, Eyebrow, Icon, Toggle } from "../ui"
 import { useLicense, type LicenseApi, type LicenseStatus } from "./use-license"
 import { useAccount, type AccountApi } from "../account/account-context"
 import { GoLiveNotice } from "../account/GoLiveNotice"
@@ -125,6 +125,7 @@ function LicenseBody({ lic }: { lic: LicenseApi }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <GoLiveNotice from="license_tab" />
       {account ? <AccountCard a={account} /> : null}
+      {account ? <UsageDataRow a={account} /> : null}
       <Card style={{ padding: 16 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 13 }}>
           <div style={{ fontSize: 14, fontWeight: 700, color: T.ink, letterSpacing: "-.01em" }}>License key</div>
@@ -253,6 +254,21 @@ function LicenseBody({ lic }: { lic: LicenseApi }) {
 }
 
 /** Signed-in account (in-plugin accounts only): email, plan, dashboard, sign in / out. */
+/** Plan §9.5 (T5): let the user switch off the anonymous usage events. */
+function UsageDataRow({ a }: { a: AccountApi }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "2px 4px" }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: T.ink }}>Share anonymous usage data</div>
+        <div style={{ fontSize: 11, color: T.ink3, marginTop: 1 }}>
+          Which features get used, never your site content or visitor data.
+        </div>
+      </div>
+      <Toggle size="sm" on={a.analyticsEnabled} onClick={() => a.setAnalyticsEnabled(!a.analyticsEnabled)} />
+    </div>
+  )
+}
+
 function AccountCard({ a }: { a: AccountApi }) {
   const s = a.status
   return (

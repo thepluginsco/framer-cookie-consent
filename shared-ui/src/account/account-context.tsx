@@ -63,6 +63,9 @@ export interface AccountApi {
   signOut: () => void
   /** Call after a success moment (banner installed/updated): first_value + paywall-after-success. */
   afterSuccess: (what: string) => void
+  /** Plan §9.5 / T5: the "Share anonymous usage data" switch. Off = no events at all. */
+  analyticsEnabled: boolean
+  setAnalyticsEnabled: (on: boolean) => void
 }
 
 const AccountContext = createContext<AccountApi | null>(null)
@@ -78,6 +81,7 @@ const FIRST_OPEN_KEY = "consentful:first-open"
 const FIRST_VALUE_KEY = "consentful:first-value"
 const LIMIT_SEEN_KEY = "consentful:limit-seen"
 const AFTER_SUCCESS_KEY = "consentful:paywall-after-success"
+const ANALYTICS_OFF_KEY = "consentful:analytics-off"
 
 function lsGet(k: string): string | null {
   try {
@@ -114,8 +118,22 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
     void client.sendEvents({ licenseKey: keyRef.current, platform, version: host.runtimeVersion, events })
     if (queue.current.length) timer.current = setTimeout(flush, 500)
   }, [client, host.runtimeVersion, platform])
+  const [analyticsEnabled, setAnalyticsOn] = useState(() => lsGet(ANALYTICS_OFF_KEY) !== "1")
+  const analyticsOn = useRef(analyticsEnabled)
+  const setAnalyticsEnabled = useCallback((on: boolean) => {
+    analyticsOn.current = on
+    lsSet(ANALYTICS_OFF_KEY, on ? "0" : "1")
+    if (!on) {
+      // Nothing queued is sent after the user says no.
+      queue.current = []
+      if (timer.current) clearTimeout(timer.current)
+      timer.current = null
+    }
+    setAnalyticsOn(on)
+  }, [])
   const track = useCallback(
     (event: string, props?: Props) => {
+      if (!analyticsOn.current) return
       queue.current.push({ event, ...(props ? { props } : {}), ts: new Date().toISOString() })
       if (queue.current.length >= 20) flush()
       else if (!timer.current) timer.current = setTimeout(flush, 3000)
@@ -367,6 +385,8 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
     openPortal,
     signOut,
     afterSuccess,
+    analyticsEnabled,
+    setAnalyticsEnabled,
   }
   return <AccountContext.Provider value={api}>{children}</AccountContext.Provider>
 }
