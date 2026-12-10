@@ -33,6 +33,13 @@ export const PORTAL_DASHBOARD_URL = 'https://consentful.theplugins.co';
 export const PORTAL_API_BASE = PORTAL_DASHBOARD_URL;
 
 /**
+ * Cloud consent log intake (plan P3 #5, Pro). The editor's "Cloud consent log"
+ * switch sets `receipts.endpoint` to this; the portal stores receipts only for
+ * domains on a paid plan.
+ */
+export const CONSENT_LOG_URL = `${PORTAL_API_BASE}/v1/consent-log`;
+
+/**
  * Publishable (non-secret) API key sent as `x-api-key` to the public portal
  * endpoints. Same key for every Consentful site; must match the API's
  * `PLUGIN_PUBLIC_API_KEY`. Not a secret — it only scopes requests to Consentful.

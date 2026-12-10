@@ -14,6 +14,7 @@ import { useCallback, useMemo } from "react"
 import { useSettingsContext } from "./settings-context"
 import {
   applyPlanLimits,
+  CONSENT_LOG_URL,
   enforceOptInDefaults,
   TRACKER_CATEGORY_LABEL,
   TRACKER_CATEGORY_SIGNALS,
@@ -158,6 +159,8 @@ export interface Cfg {
   geoEndpoint: string
   /** Consent analytics endpoint URL (Pro); empty = disabled. */
   analyticsEndpoint: string
+  /** Cloud consent log (Pro, P3 #5): receipts go to the portal. */
+  consentLog: boolean
   expiryDays: number
   waitForUpdate: number
   respectDNT: boolean
@@ -349,6 +352,7 @@ export function toCfg(c: CookieConsentConfig): Cfg {
     consentModel: c.behavior.consentModel,
     geoEndpoint: c.geo.endpoint,
     analyticsEndpoint: c.analytics.endpoint,
+    consentLog: c.receipts.enabled && c.receipts.endpoint === CONSENT_LOG_URL,
     expiryDays: c.behavior.consentExpiryDays,
     waitForUpdate: c.consentMode.waitForUpdateMs,
     respectDNT: c.behavior.respectDoNotTrack,
@@ -686,6 +690,10 @@ function applyScalar(prev: CookieConsentConfig, key: ScalarKey, value: unknown):
       break
     case "analyticsEndpoint":
       next.analytics = { ...prev.analytics, endpoint: value as string }
+      break
+    case "consentLog":
+      // On: receipts on + sent to the portal. Off: receipts stay on the device.
+      next.receipts = value ? { ...prev.receipts, enabled: true, endpoint: CONSENT_LOG_URL } : { ...prev.receipts, endpoint: "" }
       break
     case "expiryDays":
       next.behavior = { ...prev.behavior, consentExpiryDays: value as number }

@@ -39,7 +39,7 @@ import { resolveBannerConfig } from './license-gate.ts';
  */
 declare const __CC_SELF_HOSTED__: boolean | undefined;
 import { resolveSiteStatus, type SiteStatus } from './entitlement.ts';
-import { installConsentAnalytics, type AnalyticsContext } from './analytics.ts';
+import { installConsentAnalytics, installReceiptLog, type AnalyticsContext } from './analytics.ts';
 import { resolveActiveVariant } from './variant.ts';
 import { reportError } from './error-logger.ts';
 
@@ -214,6 +214,8 @@ export async function boot(): Promise<void> {
     // reports only the decision type + granted categories (+ optional A/B variant
     // and coarse region), never any identifier.
     installConsentAnalytics(config, analyticsCtx);
+    // Cloud consent log (Pro): receipts to the portal when switched on.
+    installReceiptLog(config);
 
     // Imperative API on window.CookieConsent (banner + host site drive this).
     const api = installConsentApi(config);

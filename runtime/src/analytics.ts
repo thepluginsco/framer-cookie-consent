@@ -81,19 +81,19 @@ export function buildConsentEvent(
 }
 
 /** POST an event body to the endpoint, preferring sendBeacon. Best-effort, never throws. */
-function send(endpoint: string, body: string): void {
+function send(endpoint: string, body: string, contentType = 'application/json'): void {
   try {
     const nav = typeof navigator !== 'undefined' ? navigator : undefined;
     if (nav && typeof nav.sendBeacon === 'function') {
       // Beacon survives page unload and is the ideal transport for telemetry.
-      const blob = typeof Blob !== 'undefined' ? new Blob([body], { type: 'application/json' }) : body;
+      const blob = typeof Blob !== 'undefined' ? new Blob([body], { type: contentType }) : body;
       nav.sendBeacon(endpoint, blob as BodyInit);
       return;
     }
     if (typeof fetch === 'function') {
       void fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': contentType },
         body,
         keepalive: true,
         credentials: 'omit',
@@ -140,4 +140,18 @@ export function installConsentAnalytics(
 ): () => void {
   if (!config.analytics.endpoint.trim()) return () => {};
   return onConsentChange((state) => reportConsent(config, state, ctx));
+}
+
+/**
+ * Cloud consent log (Pro, plan P3 #5). When `receipts.endpoint` is set, send
+ * each decision's receipt there (the portal keeps it only for paid domains).
+ * Sent as text/plain so it is a CORS-simple request (no preflight). The
+ * receipt carries no IP, cookie or visitor id. No-op without an endpoint.
+ */
+export function installReceiptLog(config: CookieConsentConfig): () => void {
+  const endpoint = config.receipts.enabled ? config.receipts.endpoint.trim() : '';
+  if (!endpoint || typeof window === 'undefined') return () => {};
+  return onConsentChange((state) => {
+    if (state.receipt) send(endpoint, JSON.stringify(state.receipt), 'text/plain;charset=UTF-8');
+  });
 }

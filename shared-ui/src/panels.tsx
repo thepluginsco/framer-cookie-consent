@@ -515,6 +515,8 @@ export function BehaviorPanel({ m }: { m: ConsentfulModel }) {
 
       {(typeof __CF_NO_CUSTOM_ENDPOINTS__ !== "undefined" && __CF_NO_CUSTOM_ENDPOINTS__) ? null : <GeoEndpointCard m={m} />}
 
+      {(typeof __CF_NO_CUSTOM_ENDPOINTS__ !== "undefined" && __CF_NO_CUSTOM_ENDPOINTS__) ? null : <ConsentLogCard m={m} />}
+
       <AbTestCard m={m} />
 
       <Card>
@@ -581,6 +583,37 @@ export function BehaviorPanel({ m }: { m: ConsentfulModel }) {
 }
 
 /** Accurate geo-targeting endpoint (Pro). Free plans see a locked upsell. */
+/**
+ * Cloud consent log (Pro, plan P3 #5): every visitor decision's receipt is kept
+ * in the portal for 2 years, exportable as CSV/JSON for an audit.
+ */
+function ConsentLogCard({ m }: { m: ConsentfulModel }) {
+  const { cfg } = m
+  const account = useAccount()
+  const isPro = cfg.plan === "pro"
+  const toggle = () => {
+    if (!cfg.consentLog) account?.track("feature_used", { feature: "consent_log" })
+    m.set("consentLog", !cfg.consentLog)
+  }
+  return (
+    <Card style={{ padding: "6px 16px 14px" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "13px 0 2px" }}>
+        <Eyebrow>Cloud consent log</Eyebrow>
+        {isPro ? null : <ProChip />}
+      </div>
+      <div style={{ fontSize: 11.5, color: T.ink3, lineHeight: 1.5, marginBottom: isPro ? 4 : 0 }}>
+        Keep a record of every visitor's choice for 2 years, so you can prove consent in an audit. Download it any time
+        from the Consent log page in your dashboard. No IP address, cookie or visitor id is stored.
+      </div>
+      {isPro ? (
+        <Row title="Record consent decisions" desc="Applies after you publish. Paid live domains only." border={false}>
+          <Toggle on={cfg.consentLog} onClick={toggle} />
+        </Row>
+      ) : null}
+    </Card>
+  )
+}
+
 function GeoEndpointCard({ m }: { m: ConsentfulModel }) {
   const { cfg } = m
   const isPro = cfg.plan === "pro"
