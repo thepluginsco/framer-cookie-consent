@@ -39,6 +39,7 @@ Consentful is an independent product of The Plugins Company. It is not affiliate
 The plugin uses Consentful's licensing service at consentful.theplugins.co, operated by The Plugins Company.
 
 * **From wp-admin:** when you activate a key, and again when the settings screen opens to re-check it, the plugin sends your license key and your site's domain. No site content is sent.
+* **When you deactivate (optional answer):** Deactivate asks why, in one tap. If you pick a reason, the plugin sends only that reason code, the plugin version and an anonymous install id. Your domain and site content are not sent. "Prefer not to say" sends nothing.
 * **From your site:** the banner sends your site's domain to check which plan is active, and loads its language packs and images from cdn.jsdelivr.net. Visitors' consent choices are never sent.
 * [Terms of Service](https://consentful.theplugins.co/terms), [Privacy Policy](https://consentful.theplugins.co/privacy).
 

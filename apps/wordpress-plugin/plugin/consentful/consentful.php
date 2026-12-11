@@ -143,6 +143,7 @@ if ( ! defined( 'CONSENTFUL_RESTRICTED' ) ) {
 require_once CONSENTFUL_DIR . 'includes/class-consentful-head.php';
 require_once CONSENTFUL_DIR . 'includes/class-consentful-rest.php';
 require_once CONSENTFUL_DIR . 'includes/class-consentful-admin.php';
+require_once CONSENTFUL_DIR . 'includes/class-consentful-deactivate.php';
 
 /**
  * Move a 0.1.x banner over to the JSON option: pull the settings object out of
@@ -173,6 +174,7 @@ function consentful_boot() {
 	( new Consentful_Rest() )->register();
 	if ( is_admin() ) {
 		( new Consentful_Admin() )->register();
+		( new Consentful_Deactivate() )->register();
 	}
 }
 add_action( 'plugins_loaded', 'consentful_boot' );
