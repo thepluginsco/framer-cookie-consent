@@ -38,7 +38,7 @@ import {
   type ConsentfulModel,
   type HostPublisher,
   type HostServices,
-  type ScanResult,
+  scanPublishedSite,
   type SettingsApi,
 } from "@framer-cookie-consent/shared-ui"
 
@@ -265,19 +265,11 @@ function WordPressPublishAction({ m }: { m: ConsentfulModel }) {
 /* Host services + root                                                       */
 /* -------------------------------------------------------------------------- */
 
-async function scanUnsupported(): Promise<ScanResult> {
-  return {
-    ok: false,
-    reason: "unsupported",
-    url: null,
-    message: "Add your tags by hand below — pre-fill from active plugins is handled by WordPress on the server.",
-  }
-}
-
 const wordpressHost: HostServices = {
   platformLabel: "WordPress",
   runtimeVersion: RUNTIME_VERSION,
-  scanSite: scanUnsupported,
+  // The admin is on the site's own origin, so it can read the live page.
+  scanSite: () => scanPublishedSite(async () => boot?.siteUrl ?? null),
   getLiveSiteUrl: async () => boot?.siteUrl ?? null,
   getSiteName: async () => null,
   data: localStorageDataStore("consentful.wordpress."),

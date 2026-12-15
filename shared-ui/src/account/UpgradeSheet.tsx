@@ -310,7 +310,7 @@ export function UpgradeSheet() {
                     style={{ border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 11.5, fontWeight: 700, padding: "5px 12px", borderRadius: T.rPill, background: yearly === y ? T.surface : "transparent", color: yearly === y ? T.ink : T.ink3, boxShadow: yearly === y ? "0 1px 2px rgba(16,24,40,.08)" : "none" }}
                   >
                     {String(label)}
-                    {y ? t("twoMonthsFree") : ""}
+                    {y ? t("yearlySaving") : ""}
                   </button>
                 ))}
               </div>

@@ -432,7 +432,9 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
     // Webflow's Marketplace rules: popups and state changes only after a
     // direct user action, never on load. There the sheet and the live trial
     // wait for the user's Publish click (afterSuccess below).
-    if (platform === "webflow") return
+    // Hosts with their own plans page (Shopify, the embed builders) would be
+    // thrown off the setup guide or open a new tab on load: same rule there.
+    if (platform === "webflow" || host.openPlans) return
     openUpgrade("live_domain_detected")
     startLiveTrial()
     // eslint-disable-next-line react-hooks/exhaustive-deps

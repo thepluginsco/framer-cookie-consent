@@ -31,7 +31,6 @@ import {
   type ConsentfulModel,
   type HostPublisher,
   type HostServices,
-  type ScanResult,
   type SettingsApi,
 } from "@framer-cookie-consent/shared-ui"
 
@@ -169,15 +168,6 @@ function PortalPublishAction({ m }: { m: ConsentfulModel }) {
   )
 }
 
-async function scanUnsupported(): Promise<ScanResult> {
-  return {
-    ok: false,
-    reason: "unsupported",
-    url: null,
-    message: "Add your trackers by hand below — paste each tag's URL or snippet.",
-  }
-}
-
 /** Loads the site from the portal, keeps edits local until Publish. */
 function PortalSettingsProvider({ siteId, children }: { siteId: string; children: ReactNode }) {
   const [config, setConfig] = useState<CookieConsentConfig>(() => mergeConfig())
@@ -217,7 +207,6 @@ function PortalSettingsProvider({ siteId, children }: { siteId: string; children
     () => ({
       platformLabel: "Website",
       runtimeVersion: RUNTIME_VERSION,
-      scanSite: scanUnsupported,
       getLiveSiteUrl: async () => (site ? `https://${site.domain}` : null),
       getSiteName: async () => site?.name ?? null,
       data: localStorageDataStore(`consentful.site.${siteId}.`),

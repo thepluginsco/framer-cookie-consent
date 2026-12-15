@@ -37,7 +37,6 @@ import {
   type ConsentfulModel,
   type HostPublisher,
   type HostServices,
-  type ScanResult,
   type SettingsApi,
 } from "@framer-cookie-consent/shared-ui"
 
@@ -286,20 +285,10 @@ function EmbedPill({ status }: { status: EmbedStatus | "checking" }) {
 /* Host services + root                                                       */
 /* -------------------------------------------------------------------------- */
 
-async function scanUnsupported(): Promise<ScanResult> {
-  return {
-    ok: false,
-    reason: "unsupported",
-    url: null,
-    message: "Add your storefront tags by hand below — the app can't scan a live store.",
-  }
-}
-
 const shopifyHost: HostServices = {
   platformLabel: "Shopify",
   platformAddress: "*.myshopify.com",
   runtimeVersion: RUNTIME_VERSION,
-  scanSite: scanUnsupported,
   getLiveSiteUrl: async () => {
     const s = await shopContext()
     return s ? `https://${s.primaryHost}` : null
@@ -311,6 +300,10 @@ const shopifyHost: HostServices = {
   footerNote: `runtime ${RUNTIME_VERSION} · jsDelivr`,
   publishSubtitle: "Publish the banner to your store, then turn on the Consentful app embed in your theme.",
   showLicenseTab: true,
+  // Opens without a key, like every other platform. The key only ever comes
+  // from the plan picker in the License tab, so a gate here would lock a new
+  // merchant (and Shopify's reviewer) out of the only place to get one.
+  requireActivation: false,
   // Shopify App Store: plans are bought through Shopify Billing only (P3 #3).
   LicensePanel: ShopifyBillingPanel,
   // Events + go-live prompts, billed through Shopify (§9.6 gap): upgrade

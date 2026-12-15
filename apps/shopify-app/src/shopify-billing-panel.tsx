@@ -102,7 +102,7 @@ export function ShopifyBillingPanel({ m }: { m: ConsentfulModel }) {
         value={interval}
         options={[
           { value: "monthly", label: "Monthly" },
-          { value: "yearly", label: "Yearly (save ~30%)" },
+          { value: "yearly", label: "Yearly · 3 months free" },
         ]}
         onChange={setInterval}
       />

@@ -413,6 +413,10 @@ export function buildStyleSheet(config: CookieConsentConfig): string {
     `${r} .cc-vendor__meta{margin:1px 0 0;font-size:11px;line-height:1.4;color:var(--cc-sub);word-break:break-word}`,
     `${r} .cc-vendor__dot{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--cc-ac);opacity:.55}`,
     // Compact vendor switch (a smaller variant of the category toggle).
+    // A service can't run while its category is off, so its switch must not look
+    // pre-ticked: draw it off until the category is on (the choice is kept).
+    `${r} .cc-switch--sm input:disabled:checked ~ .cc-switch__track{background:var(--cc-rjb)}`,
+    `${r} .cc-switch--sm input:disabled:checked ~ .cc-switch__track::after{transform:none}`,
     `${r} .cc-switch--sm input{width:34px;height:20px}`,
     `${r} .cc-switch--sm .cc-switch__track{width:34px;height:20px}`,
     `${r} .cc-switch--sm .cc-switch__track::after{width:16px;height:16px}`,

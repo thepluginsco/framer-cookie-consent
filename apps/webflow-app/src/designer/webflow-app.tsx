@@ -35,7 +35,6 @@ import {
   type ConsentfulModel,
   type HostPublisher,
   type HostServices,
-  type ScanResult,
   type SettingsApi,
 } from "@framer-cookie-consent/shared-ui"
 
@@ -243,20 +242,10 @@ function ConnectionPill({ connected }: { connected: boolean | null }) {
 /* Host services + root                                                       */
 /* -------------------------------------------------------------------------- */
 
-async function scanUnsupported(): Promise<ScanResult> {
-  return {
-    ok: false,
-    reason: "unsupported",
-    url: null,
-    message: "Add your tags by hand below — the Designer panel can't scan the published site.",
-  }
-}
-
 const webflowHost: HostServices = {
   platformLabel: "Webflow",
   platformAddress: "*.webflow.io",
   runtimeVersion: RUNTIME_VERSION,
-  scanSite: scanUnsupported,
   getLiveSiteUrl: currentSiteUrl,
   getSiteName: async () => null,
   data: localStorageDataStore("consentful.webflow."),

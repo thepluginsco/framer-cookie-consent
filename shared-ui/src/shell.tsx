@@ -222,7 +222,11 @@ export function ConsentfulShell() {
   const [title, desc] = TITLES[tab]
   // The Publish tab describes how *this* platform ships, so its subtitle is
   // host-owned (Framer auto-syncs; the embed copies; Wix/Webflow/WP install).
-  const panelDesc = tab === "preview" ? host.publishSubtitle : desc
+  // Hosts that bill through their own store (Shopify) have no key to paste.
+  const panelDesc =
+    tab === "preview" ? host.publishSubtitle
+    : tab === "license" && host.openPlans && host.requireActivation === false ? `Free runs on ${host.platformAddress ? `your ${host.platformAddress} address` : "preview addresses"}. Your live domain needs a paid plan: pick one here.`
+    : desc
 
   // Activation gate (LingoLens / MediaGrabber pattern): no editor UI until this
   // site has an activated key. A key is only saved once the portal accepts it,

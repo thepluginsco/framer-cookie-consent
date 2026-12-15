@@ -8,7 +8,7 @@
  * dialog then shows once more to everyone who saw the previous one.
  */
 
-import { useEffect } from "react"
+import { useEffect, useRef } from "react"
 
 import logoMark from "./assets/logo-mark.png"
 import { useAccount } from "./account/account-context"
@@ -67,12 +67,17 @@ export function WhatsNew({
   const t = (key: UiKey) => translate(locale, key)
   const items = WHATS_NEW_ITEMS.filter((it) => hasAccount || !it.accountOnly)
 
+  // One dialog at a time: on a free live domain the upgrade sheet opens by
+  // itself, so this waits until that is closed.
+  const waiting = account?.upgrade.open === true
+  const shown = useRef(false)
   useEffect(() => {
+    if (waiting || shown.current) return
+    shown.current = true
     account?.track("whats_new_shown", { release: WHATS_NEW_RELEASE })
-    // Once per open of the dialog.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [waiting, account])
 
+  if (waiting) return null
   return (
     <Backdrop z={60} onClose={onClose}>
       <Dialog width={452}>

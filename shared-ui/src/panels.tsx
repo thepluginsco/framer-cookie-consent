@@ -1004,7 +1004,7 @@ export function ConsentPanel({ m }: { m: ConsentfulModel }) {
 
 export function ScriptsPanel({ m, onAddScript, onScan }: { m: ConsentfulModel; onAddScript: () => void; onScan: () => void }) {
   const { cfg } = m
-  // No scan on Framer (the plugin must not fetch the published site).
+  // Only where the editor can read the live site (see scan-site.ts).
   const host = useHost()
   const canScan = !(typeof __CF_NO_CUSTOM_ENDPOINTS__ !== "undefined" && __CF_NO_CUSTOM_ENDPOINTS__) && !!host.scanSite
   return (

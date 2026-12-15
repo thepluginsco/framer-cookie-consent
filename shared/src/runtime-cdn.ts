@@ -44,7 +44,7 @@ export const RUNTIME_VERSION = "v0.1.26";
  * against `runtime/dist/consent.min.js`.
  */
 export const RUNTIME_INTEGRITY =
-  "sha384-ZnKBxOW2aJfhcobTnBMT8AdHnK5Ri2xVdxGfaH3QWXLRSXzekiP+/BiKM4pUIVKL";
+  "sha384-O+DnpBEenlNUiN0Tr1BUSxkTezNbGkD+YPrKY6RE1S3ZHTXrsjUDB8D4s4mwV98k";
 
 /** Path to the built runtime bundle within the repo, relative to its root. */
 export const RUNTIME_BUNDLE_PATH = "runtime/dist/consent.min.js";

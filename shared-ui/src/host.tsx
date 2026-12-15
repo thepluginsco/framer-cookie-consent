@@ -45,8 +45,8 @@ export interface HostServices {
 
   /**
    * Scan the host site for known trackers (never rejects). Omit it to hide the
-   * scan button entirely (e.g. Framer, where the plugin must not fetch the
-   * published site).
+   * scan button where the editor can\'t read the live site (Webflow, Shopify, Wix,
+   * the embed builder: see scan-site.ts).
    */
   scanSite?: () => Promise<ScanResult>
   /** Live URL of the published site, or null when unknown / unpublished. */

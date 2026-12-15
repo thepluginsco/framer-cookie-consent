@@ -35,7 +35,6 @@ import {
   type ConsentfulModel,
   type HostPublisher,
   type HostServices,
-  type ScanResult,
   type SettingsApi,
 } from "@framer-cookie-consent/shared-ui"
 
@@ -228,20 +227,10 @@ function ConnectionPill({ connected }: { connected: boolean | null }) {
 /* Host services + root                                                       */
 /* -------------------------------------------------------------------------- */
 
-async function scanUnsupported(): Promise<ScanResult> {
-  return {
-    ok: false,
-    reason: "unsupported",
-    url: null,
-    message: "Add your tags by hand below — the dashboard can't scan the published Wix site.",
-  }
-}
-
 const wixHost: HostServices = {
   platformLabel: "Wix",
   platformAddress: "*.wixsite.com",
   runtimeVersion: RUNTIME_VERSION,
-  scanSite: scanUnsupported,
   getLiveSiteUrl: async () => (await session())?.siteUrl ?? null,
   getSiteName: async () => (await session())?.siteName ?? null,
   data: localStorageDataStore("consentful.wix."),
@@ -250,6 +239,9 @@ const wixHost: HostServices = {
   footerNote: `runtime ${RUNTIME_VERSION} · Wix`,
   publishSubtitle: "Install the banner on this Wix site from here, then publish your site.",
   showLicenseTab: true,
+  // Opens without a key: plans are only sold inside the License tab, so a gate
+  // would lock a new site out of the only place to get one.
+  requireActivation: false,
   LicensePanel: WixBillingPanel,
   PublishAction: WixPublishAction,
   publisher: wixPublisher,

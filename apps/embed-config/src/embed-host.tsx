@@ -37,7 +37,6 @@ import {
   type ConfigUpdater,
   type ConsentfulModel,
   type HostServices,
-  type ScanResult,
   type SettingsApi,
 } from "@framer-cookie-consent/shared-ui"
 
@@ -139,21 +138,9 @@ function EmbedPublishAction({ m }: { m: ConsentfulModel }) {
 /* Host services                                                              */
 /* -------------------------------------------------------------------------- */
 
-/** Scanning a live site needs a host origin; the standalone embed page has none. */
-async function scanUnsupported(): Promise<ScanResult> {
-  return {
-    ok: false,
-    reason: "unsupported",
-    url: null,
-    message:
-      "Add your trackers by hand below. The embed builder can't scan a live site — paste each tag's URL or snippet.",
-  }
-}
-
 const embedHost: HostServices = {
   platformLabel: "Universal embed",
   runtimeVersion: RUNTIME_VERSION,
-  scanSite: scanUnsupported,
   getLiveSiteUrl: async () => null,
   getSiteName: async () => null,
   data: localStorageDataStore(),
