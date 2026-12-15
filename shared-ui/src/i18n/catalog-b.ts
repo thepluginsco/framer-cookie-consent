@@ -23,6 +23,7 @@ export const ru: UiCatalog = {
   signedInAs: "Вы вошли как {email}", alreadyCustomer: "Уже клиент?", signIn: "Войдите", toApply: "чтобы применить тариф здесь.",
   goLiveTitle: "{domain} нужен тариф, чтобы баннер остался", goLiveBody: "Бесплатный тариф работает на {platform} и тестовых адресах. На рабочем домене баннер показывается 14 дней пробного периода, затем скрывается (трекеры заблокированы), пока вы не перейдёте на платный тариф. Это минута, прямо в плагине.", goLiveCta: "Запустить на {domain}",
   language: "Язык",
+  wnBadge: "ЧТО НОВОГО", wnTitle: "Consentful стал лучше", wnSub: "Вот что изменилось с вашего прошлого визита.", wnThemes: "Галерея тем", wnThemesSub: "Выберите готовый вид баннера на вкладке «Тема» и настройте его.", wnPresets: "Шаблоны баннера", wnPresetsSub: "Сохраните баннер и примените его к другим сайтам в один клик.", wnLog: "Облачный журнал согласий (Pro)", wnLogSub: "Доказательство выбора каждого посетителя — на случай проверки.", wnAccount: "Вход прямо в плагине", wnAccountSub: "По коду из письма или через Google. Один тариф на все ваши сайты.", wnLocal: "Ваш язык и валюта", wnLocalSub: "Тарифы и оплата теперь на 10 языках и в вашей местной валюте.", wnTry: "Открыть галерею тем", wnDone: "Понятно",
 }
 
 export const zh: UiCatalog = {
@@ -47,6 +48,7 @@ export const zh: UiCatalog = {
   signedInAs: "已登录：{email}", alreadyCustomer: "已经是客户？", signIn: "登录", toApply: "即可在此应用你的套餐。",
   goLiveTitle: "{domain} 需要套餐才能保留横幅", goLiveBody: "免费版可在 {platform} 和测试地址上使用。在正式域名上，横幅会在 14 天试用期内显示，之后隐藏（跟踪器保持拦截），直到你升级。在插件内一分钟即可完成。", goLiveCta: "在 {domain} 上线",
   language: "语言",
+  wnBadge: "新功能", wnTitle: "Consentful 更好用了", wnSub: "以下是自你上次打开以来的更新。", wnThemes: "主题库", wnThemesSub: "在“主题”标签中选择现成的横幅样式，再按需微调。", wnPresets: "横幅预设", wnPresetsSub: "保存满意的横幅，一键应用到你的其他网站。", wnLog: "云端同意记录（Pro）", wnLogSub: "保存每位访客的选择凭证，随时应对审计。", wnAccount: "在插件内登录", wnAccountSub: "使用邮箱验证码或 Google 登录。一个方案适用于你的所有网站。", wnLocal: "你的语言和货币", wnLocalSub: "方案与结账现已支持 10 种语言，并以你的本地货币显示。", wnTry: "打开主题库", wnDone: "知道了",
 }
 
 export const ja: UiCatalog = {
@@ -71,6 +73,7 @@ export const ja: UiCatalog = {
   signedInAs: "{email} でサインイン中", alreadyCustomer: "すでにご購入済みですか？", signIn: "サインイン", toApply: "してこのサイトにプランを適用。",
   goLiveTitle: "{domain} でバナーを表示し続けるにはプランが必要です", goLiveBody: "無料プランは {platform} とステージング用アドレスで使えます。本番ドメインでは 14 日間の試用期間中バナーが表示され、その後はアップグレードするまで非表示になります（トラッカーはブロック）。このプラグイン内で 1 分で完了します。", goLiveCta: "{domain} で公開する",
   language: "言語",
+  wnBadge: "新機能", wnTitle: "Consentful がさらに便利に", wnSub: "前回からの変更点はこちらです。", wnThemes: "テーマギャラリー", wnThemesSub: "「テーマ」タブで既製のバナーデザインを選び、細かく調整できます。", wnPresets: "バナープリセット", wnPresetsSub: "気に入ったバナーを保存して、ほかのサイトにワンクリックで適用できます。", wnLog: "クラウド同意ログ（Pro）", wnLogSub: "訪問者ごとの同意の記録を保存。監査にもすぐ対応できます。", wnAccount: "プラグインからサインイン", wnAccountSub: "メールのコードまたは Google で。1 つのプランですべてのサイトに使えます。", wnLocal: "言語と通貨", wnLocalSub: "プランと決済が 10 言語と現地通貨で表示されるようになりました。", wnTry: "テーマギャラリーを開く", wnDone: "OK",
 }
 
 export const ko: UiCatalog = {
@@ -95,6 +98,7 @@ export const ko: UiCatalog = {
   signedInAs: "{email}(으)로 로그인됨", alreadyCustomer: "이미 고객이신가요?", signIn: "로그인", toApply: "하여 여기에 플랜을 적용하세요.",
   goLiveTitle: "{domain}에서 배너를 유지하려면 플랜이 필요합니다", goLiveBody: "무료 플랜은 {platform} 및 스테이징 주소에서 작동합니다. 라이브 도메인에서는 14일 체험 기간 동안 배너가 표시되고, 이후 업그레이드할 때까지 숨겨집니다(트래커 차단). 이 플러그인 안에서 1분이면 됩니다.", goLiveCta: "{domain}에 게시",
   language: "언어",
+  wnBadge: "새로운 기능", wnTitle: "Consentful이 더 좋아졌습니다", wnSub: "마지막으로 연 이후 달라진 점입니다.", wnThemes: "테마 갤러리", wnThemesSub: "테마 탭에서 완성된 배너 스타일을 고르고 원하는 대로 조정하세요.", wnPresets: "배너 프리셋", wnPresetsSub: "마음에 드는 배너를 저장해 다른 사이트에 한 번에 적용하세요.", wnLog: "클라우드 동의 기록 (Pro)", wnLogSub: "방문자마다의 선택 기록을 보관해 감사에 대비하세요.", wnAccount: "플러그인에서 로그인", wnAccountSub: "이메일 코드나 Google로 로그인하세요. 플랜 하나로 모든 사이트에 사용할 수 있습니다.", wnLocal: "언어와 통화", wnLocalSub: "요금제와 결제가 이제 10개 언어와 현지 통화로 표시됩니다.", wnTry: "테마 갤러리 열기", wnDone: "확인",
 }
 
 export const ar: UiCatalog = {
@@ -119,4 +123,5 @@ export const ar: UiCatalog = {
   signedInAs: "مسجّل الدخول باسم {email}", alreadyCustomer: "عميل بالفعل؟", signIn: "سجّل الدخول", toApply: "لتطبيق خطتك هنا.",
   goLiveTitle: "يحتاج {domain} إلى خطة للإبقاء على الشريط", goLiveBody: "تعمل الخطة المجانية على {platform} وعناوين الاختبار. على نطاقك المنشور يظهر الشريط خلال تجربة مدتها 14 يومًا، ثم يبقى مخفيًا (مع حظر أدوات التتبع) حتى تقوم بالترقية. يستغرق الأمر دقيقة داخل هذه الإضافة.", goLiveCta: "النشر على {domain}",
   language: "اللغة",
+  wnBadge: "ما الجديد", wnTitle: "أصبح Consentful أفضل", wnSub: "إليك ما تغيّر منذ آخر مرة فتحته فيها.", wnThemes: "معرض السمات", wnThemesSub: "اختر شكلًا جاهزًا للشريط من تبويب السمة، ثم عدّله كما تريد.", wnPresets: "قوالب الشريط", wnPresetsSub: "احفظ شريطًا يعجبك وطبّقه على مواقعك الأخرى بنقرة واحدة.", wnLog: "سجل الموافقات السحابي (Pro)", wnLogSub: "احتفظ بإثبات اختيار كل زائر، جاهزًا لأي تدقيق.", wnAccount: "تسجيل الدخول من الإضافة", wnAccountSub: "برمز يصلك بالبريد أو عبر Google. خطة واحدة تغطي كل مواقعك.", wnLocal: "لغتك وعملتك", wnLocalSub: "تظهر الخطط والدفع الآن بعشر لغات وبعملتك المحلية.", wnTry: "افتح معرض السمات", wnDone: "حسنًا",
 }

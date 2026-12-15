@@ -35,6 +35,7 @@ import {
 } from "./panels"
 import { PreviewPane, type PreviewMode } from "./preview"
 import { AddCategoryModal, AddScriptModal, ScanTrackersModal, Onboarding } from "./modals"
+import { WhatsNew, WHATS_NEW_KEY, WHATS_NEW_RELEASE, shouldShowWhatsNew } from "./whats-new"
 
 /** Build flag (see shared-ui/src/env.d.ts): true in the Framer build. */
 declare const __CF_NO_CUSTOM_ENDPOINTS__: boolean | undefined
@@ -128,6 +129,7 @@ export function ConsentfulShell() {
   const [modal, setModal] = useState<null | "category" | "script" | "scan">(null)
 
   const [onboarding, setOnboarding] = useState(false)
+  const [whatsNew, setWhatsNew] = useState(false)
   const [onbStep, setOnbStep] = useState(0)
 
   // Header context: which site this is and whether it's live. Both reads are
@@ -168,11 +170,15 @@ export function ConsentfulShell() {
   }, [host])
 
   // Show onboarding once (first run), tracked in the host's data store.
+  // People who already onboarded see "What's new" once per release instead.
+  // The free WordPress core skips it: most items are account / Pro features.
   useEffect(() => {
     let active = true
-    host.data.get(ONBOARDING_KEY)
-      .then((seen) => {
-        if (active && seen == null) setOnboarding(true)
+    Promise.all([host.data.get(ONBOARDING_KEY), host.data.get(WHATS_NEW_KEY).catch(() => null)])
+      .then(([seen, release]) => {
+        if (!active) return
+        if (seen == null) setOnboarding(true)
+        else if (!(typeof __CC_FREE_CORE__ !== "undefined" && __CC_FREE_CORE__) && shouldShowWhatsNew(seen, release)) setWhatsNew(true)
       })
       .catch(() => {})
     return () => {
@@ -192,7 +198,16 @@ export function ConsentfulShell() {
 
   const finishOnboarding = () => {
     setOnboarding(false)
-    if (host.data.canSet()) host.data.set(ONBOARDING_KEY, "1").catch(() => {})
+    if (host.data.canSet()) {
+      host.data.set(ONBOARDING_KEY, "1").catch(() => {})
+      // A new user has nothing "new" to catch up on.
+      host.data.set(WHATS_NEW_KEY, WHATS_NEW_RELEASE).catch(() => {})
+    }
+  }
+
+  const closeWhatsNew = () => {
+    setWhatsNew(false)
+    if (host.data.canSet()) host.data.set(WHATS_NEW_KEY, WHATS_NEW_RELEASE).catch(() => {})
   }
 
   // Note: saving is NOT publishing. Edits are persisted to the editor's own
@@ -514,6 +529,16 @@ export function ConsentfulShell() {
           onBack={() => setOnbStep((s) => Math.max(0, s - 1))}
           onNext={() => (onbStep >= 4 ? finishOnboarding() : setOnbStep((s) => Math.min(4, s + 1)))}
           onSkip={finishOnboarding}
+        />
+      )}
+      {whatsNew && !onboarding && (
+        <WhatsNew
+          hasAccount={!!host.inPluginAccount}
+          onClose={closeWhatsNew}
+          onOpenThemes={() => {
+            setTab("theme")
+            closeWhatsNew()
+          }}
         />
       )}
       {modal === "category" && <AddCategoryModal m={m} onClose={() => setModal(null)} />}

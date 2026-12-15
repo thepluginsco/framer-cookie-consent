@@ -21,6 +21,7 @@ export const en = {
   signedInAs: "Signed in as {email}", alreadyCustomer: "Already a customer?", signIn: "Sign in", toApply: "to apply your plan here.",
   goLiveTitle: "{domain} needs a plan to keep the banner", goLiveBody: "Free runs on {platform} and staging addresses. On your live domain the banner shows for a 14-day trial, then stays hidden (trackers blocked) until you upgrade. It takes a minute, inside this plugin.", goLiveCta: "Go live on {domain}",
   language: "Language",
+  wnBadge: "WHAT'S NEW", wnTitle: "Consentful just got better", wnSub: "Here's what changed since you last opened it.", wnThemes: "Theme gallery", wnThemesSub: "Pick a ready-made banner look in the Theme tab, then fine-tune it.", wnPresets: "Banner presets", wnPresetsSub: "Save a banner you like and apply it to your other sites in one click.", wnLog: "Cloud consent log (Pro)", wnLogSub: "Keep proof of every visitor's choice, ready for an audit.", wnAccount: "Sign in from the plugin", wnAccountSub: "Use an email code or Google. One plan covers all your sites.", wnLocal: "Your language and currency", wnLocalSub: "Plans and checkout now show in 10 languages and in your local currency.", wnTry: "Open the theme gallery", wnDone: "Got it",
 }
 export type UiKey = keyof typeof en
 export type UiCatalog = Record<UiKey, string>
@@ -47,6 +48,7 @@ export const es: UiCatalog = {
   signedInAs: "Sesión iniciada como {email}", alreadyCustomer: "¿Ya eres cliente?", signIn: "Inicia sesión", toApply: "para aplicar tu plan aquí.",
   goLiveTitle: "{domain} necesita un plan para mantener el banner", goLiveBody: "Free funciona en {platform} y en direcciones de staging. En tu dominio real el banner se muestra durante una prueba de 14 días y luego se oculta (rastreadores bloqueados) hasta que mejores tu plan. Se hace en un minuto, desde este plugin.", goLiveCta: "Publicar en {domain}",
   language: "Idioma",
+  wnBadge: "NOVEDADES", wnTitle: "Consentful ahora es mejor", wnSub: "Esto es lo que ha cambiado desde la última vez.", wnThemes: "Galería de temas", wnThemesSub: "Elige un diseño de banner listo en la pestaña Tema y ajústalo a tu gusto.", wnPresets: "Banners guardados", wnPresetsSub: "Guarda un banner que te guste y aplícalo a tus otros sitios con un clic.", wnLog: "Registro de consentimiento en la nube (Pro)", wnLogSub: "Guarda prueba de la elección de cada visitante, lista para una auditoría.", wnAccount: "Inicia sesión desde el plugin", wnAccountSub: "Con un código por email o con Google. Un plan cubre todos tus sitios.", wnLocal: "Tu idioma y tu moneda", wnLocalSub: "Los planes y el pago ya se muestran en 10 idiomas y en tu moneda local.", wnTry: "Abrir la galería de temas", wnDone: "Entendido",
 }
 
 export const de: UiCatalog = {
@@ -71,6 +73,7 @@ export const de: UiCatalog = {
   signedInAs: "Angemeldet als {email}", alreadyCustomer: "Schon Kunde?", signIn: "Anmelden", toApply: "und Ihren Tarif hier nutzen.",
   goLiveTitle: "{domain} braucht einen Tarif, damit das Banner bleibt", goLiveBody: "Kostenlos läuft auf {platform} und Staging-Adressen. Auf Ihrer Live-Domain erscheint das Banner 14 Tage zum Testen und bleibt danach ausgeblendet (Tracker blockiert), bis Sie upgraden. Das dauert eine Minute, direkt in diesem Plugin.", goLiveCta: "Live gehen auf {domain}",
   language: "Sprache",
+  wnBadge: "NEU", wnTitle: "Consentful ist jetzt besser", wnSub: "Das hat sich seit deinem letzten Besuch geändert.", wnThemes: "Theme-Galerie", wnThemesSub: "Wähle im Tab „Theme“ einen fertigen Banner-Look und passe ihn an.", wnPresets: "Banner-Vorlagen", wnPresetsSub: "Speichere ein Banner und übernimm es mit einem Klick für deine anderen Websites.", wnLog: "Cloud-Einwilligungsprotokoll (Pro)", wnLogSub: "Belege für die Entscheidung jedes Besuchers, bereit für ein Audit.", wnAccount: "Anmelden im Plugin", wnAccountSub: "Mit E-Mail-Code oder Google. Ein Plan gilt für alle deine Websites.", wnLocal: "Deine Sprache und Währung", wnLocalSub: "Pläne und Checkout jetzt in 10 Sprachen und in deiner Landeswährung.", wnTry: "Theme-Galerie öffnen", wnDone: "Verstanden",
 }
 
 export const fr: UiCatalog = {
@@ -95,6 +98,7 @@ export const fr: UiCatalog = {
   signedInAs: "Connecté en tant que {email}", alreadyCustomer: "Déjà client ?", signIn: "Connectez-vous", toApply: "pour appliquer votre offre ici.",
   goLiveTitle: "{domain} a besoin d’une offre pour garder la bannière", goLiveBody: "L’offre gratuite fonctionne sur {platform} et les adresses de préproduction. Sur votre domaine, la bannière s’affiche pendant un essai de 14 jours, puis reste masquée (traceurs bloqués) jusqu’à ce que vous passiez à une offre payante. Cela prend une minute, dans ce plugin.", goLiveCta: "Mettre en ligne sur {domain}",
   language: "Langue",
+  wnBadge: "NOUVEAUTÉS", wnTitle: "Consentful s’améliore", wnSub: "Voici ce qui a changé depuis votre dernière visite.", wnThemes: "Galerie de thèmes", wnThemesSub: "Choisissez un style de bannière prêt à l’emploi dans l’onglet Thème, puis ajustez-le.", wnPresets: "Modèles de bannière", wnPresetsSub: "Enregistrez une bannière et appliquez-la à vos autres sites en un clic.", wnLog: "Journal des consentements dans le cloud (Pro)", wnLogSub: "Gardez la preuve du choix de chaque visiteur, prête pour un audit.", wnAccount: "Connexion depuis le plugin", wnAccountSub: "Avec un code par e-mail ou Google. Un seul abonnement pour tous vos sites.", wnLocal: "Votre langue et votre devise", wnLocalSub: "Les offres et le paiement s’affichent désormais en 10 langues et dans votre devise locale.", wnTry: "Ouvrir la galerie de thèmes", wnDone: "Compris",
 }
 
 export const pt: UiCatalog = {
@@ -119,4 +123,5 @@ export const pt: UiCatalog = {
   signedInAs: "Conectado como {email}", alreadyCustomer: "Já é cliente?", signIn: "Entre", toApply: "para aplicar seu plano aqui.",
   goLiveTitle: "{domain} precisa de um plano para manter o banner", goLiveBody: "O Free funciona em {platform} e em endereços de staging. No seu domínio real o banner aparece durante um teste de 14 dias e depois fica oculto (rastreadores bloqueados) até você fazer upgrade. Leva um minuto, dentro deste plugin.", goLiveCta: "Colocar no ar em {domain}",
   language: "Idioma",
+  wnBadge: "NOVIDADES", wnTitle: "O Consentful ficou melhor", wnSub: "Veja o que mudou desde a última vez.", wnThemes: "Galeria de temas", wnThemesSub: "Escolha um visual de banner pronto na aba Tema e ajuste como quiser.", wnPresets: "Modelos de banner", wnPresetsSub: "Salve um banner e aplique em seus outros sites com um clique.", wnLog: "Registro de consentimento na nuvem (Pro)", wnLogSub: "Guarde a prova da escolha de cada visitante, pronta para uma auditoria.", wnAccount: "Entre pelo plugin", wnAccountSub: "Com um código por e-mail ou com o Google. Um plano vale para todos os seus sites.", wnLocal: "Seu idioma e sua moeda", wnLocalSub: "Planos e pagamento agora aparecem em 10 idiomas e na sua moeda local.", wnTry: "Abrir a galeria de temas", wnDone: "Entendi",
 }
