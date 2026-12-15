@@ -548,7 +548,9 @@ export function ConsentfulShell() {
       {modal === "category" && <AddCategoryModal m={m} onClose={() => setModal(null)} />}
       {modal === "script" && <AddScriptModal m={m} onClose={() => setModal(null)} />}
       {(typeof __CF_NO_CUSTOM_ENDPOINTS__ !== "undefined" && __CF_NO_CUSTOM_ENDPOINTS__) ? null : modal === "scan" && <ScanTrackersModal m={m} onClose={() => setModal(null)} />}
-      {host.inPluginAccount && !host.openPlans ? <UpgradeSheet /> : null}
+      {/* On a live domain the sheet opens by itself: let a new user finish the
+          setup guide first, then show it. */}
+      {host.inPluginAccount && !host.openPlans && !onboarding ? <UpgradeSheet /> : null}
     </div>
   )
   // `host` is fixed for the app's lifetime, so the provider never mounts/unmounts.
