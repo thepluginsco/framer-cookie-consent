@@ -10,7 +10,7 @@
 
 import { useEffect, useRef } from "react"
 
-import logoMark from "./assets/logo-mark.png"
+import logoMark from "./assets/logo-mark.svg"
 import { useAccount } from "./account/account-context"
 import { browserLanguages, detectUiLocale, isRtlLocale, translate, UI_LOCALE_KEY, type UiKey, type UiLocale } from "./i18n"
 import { Backdrop, Dialog } from "./modals"
@@ -84,7 +84,7 @@ export function WhatsNew({
         <div dir={isRtlLocale(locale) ? "rtl" : "ltr"} lang={locale} style={{ display: "contents" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "13px 14px 0", flex: "0 0 auto" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-              <img src={logoMark} alt="" style={{ width: 20, height: 20, display: "block", borderRadius: 6 }} />
+              <img src={logoMark} alt="" style={{ width: 20, height: 20, display: "block", objectFit: "contain" }} />
               <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".05em", color: T.ink4 }}>{t("wnBadge")}</span>
             </div>
             <HoverButton

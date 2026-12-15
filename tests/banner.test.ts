@@ -217,7 +217,7 @@ test('the powered-by logo swaps variant by theme mode (light/dark/auto)', () => 
   const cl = mountBanner(light, { api: recordingApi(light) });
   assert.equal(cl.root.querySelector('.cc-powered__pic'), null, 'light mode is a plain img, no <picture>');
   const lightImg = cl.root.querySelector('.cc-powered__logo') as HTMLImageElement;
-  assert.ok(lightImg.getAttribute('src')!.endsWith('/logo.png'), 'light mode uses the default (dark-ink) logo');
+  assert.ok(lightImg.getAttribute('src')!.endsWith('/logo.svg'), 'light mode uses the default (dark-ink) logo');
 
   // dark: the light wordmark, still a plain <img>.
   setupDom();
@@ -225,7 +225,7 @@ test('the powered-by logo swaps variant by theme mode (light/dark/auto)', () => 
   const cd = mountBanner(dark, { api: recordingApi(dark) });
   assert.equal(cd.root.querySelector('.cc-powered__pic'), null, 'dark mode is a plain img, no <picture>');
   const darkImg = cd.root.querySelector('.cc-powered__logo') as HTMLImageElement;
-  assert.ok(darkImg.getAttribute('src')!.endsWith('/logo-light.png'), 'dark mode uses the light logo variant');
+  assert.ok(darkImg.getAttribute('src')!.endsWith('/logo-light.svg'), 'dark mode uses the light logo variant');
 
   // auto: a <picture> defaulting to the dark-ink logo, swapping to the light one
   // under prefers-color-scheme: dark (mirrors the auto palette flip).
@@ -236,9 +236,9 @@ test('the powered-by logo swaps variant by theme mode (light/dark/auto)', () => 
   assert.ok(pic, 'auto mode renders a <picture>');
   const source = pic!.querySelector('source') as HTMLSourceElement;
   assert.equal(source.getAttribute('media'), '(prefers-color-scheme:dark)');
-  assert.ok(source.getAttribute('srcset')!.endsWith('/logo-light.png'), 'dark-preference source is the light logo');
+  assert.ok(source.getAttribute('srcset')!.endsWith('/logo-light.svg'), 'dark-preference source is the light logo');
   const autoImg = pic!.querySelector('.cc-powered__logo') as HTMLImageElement;
-  assert.ok(autoImg.getAttribute('src')!.endsWith('/logo.png'), 'auto default is the dark-ink logo');
+  assert.ok(autoImg.getAttribute('src')!.endsWith('/logo.svg'), 'auto default is the dark-ink logo');
 });
 
 /**
@@ -392,7 +392,7 @@ test('floating re-open button carries the brand mark and opens preferences', () 
   // It is an icon button carrying the Consentful brand mark, not text.
   const mark = fab.querySelector('img.cc-fab__mark') as HTMLImageElement;
   assert.ok(mark, 'fab should contain the brand-mark image');
-  assert.ok(/logo-mark\.png/.test(mark.getAttribute('src') || ''), 'mark src should be logo-mark.png');
+  assert.ok(/logo-mark\.svg/.test(mark.getAttribute('src') || ''), 'mark src should be logo-mark.svg');
   assert.equal(fab.textContent, '', 'fab has no visible text label');
 
   // The accessible name is preserved for screen readers.

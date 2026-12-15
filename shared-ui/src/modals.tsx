@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 
-import logoMark from "./assets/logo-mark.png"
+import logoMark from "./assets/logo-mark.svg"
 import { VENDOR_TEMPLATES, vendorScriptUrl, type ScriptType } from "@framer-cookie-consent/shared"
 import { useHost, type ScanResult } from "./host"
 import { useAccount } from "./account/account-context"
@@ -703,7 +703,7 @@ export function Onboarding({
         {/* top bar */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "13px 14px 0", flex: "0 0 auto" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-            <img src={logoMark} alt="" style={{ width: 20, height: 20, display: "block", borderRadius: 6 }} />
+            <img src={logoMark} alt="" style={{ width: 20, height: 20, display: "block", objectFit: "contain" }} />
             <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: ".05em", color: T.ink4 }}>SETUP</span>
           </div>
           <HoverButton

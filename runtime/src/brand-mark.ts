@@ -28,16 +28,16 @@ const SELF_SRC: string = (() => {
 /** Path of the runtime bundle within the repo — swapped for the logo's path. */
 const RUNTIME_PATH = '/runtime/dist/consent.min.js';
 /** Path of the full brand logo within the repo (committed under the plugin's public dir). */
-const LOGO_PATH = '/plugin/public/logo.png';
+const LOGO_PATH = '/plugin/public/logo.svg';
 /** Path of the compact brand mark (logo without wordmark), for the floating re-open button. */
-const LOGO_MARK_PATH = '/plugin/public/logo-mark.png';
+const LOGO_MARK_PATH = '/plugin/public/logo-mark.svg';
 /**
  * Path of the LIGHT brand-logo variant, for use on dark banner backgrounds. The
  * default {@link LOGO_PATH} wordmark is dark ink tuned for light surfaces; this
  * light variant keeps the credit legible on dark surfaces. Same directory, so the
- * asset drops in next to `logo.png`.
+ * asset drops in next to `logo.svg`.
  */
-const LOGO_LIGHT_PATH = '/plugin/public/logo-light.png';
+const LOGO_LIGHT_PATH = '/plugin/public/logo-light.svg';
 /** Path of the banner's cookie-with-shield hero mark (committed under the plugin's public dir). */
 const COOKIE_PATH = '/plugin/public/cookie.png';
 /** Path of the preferences modal's cookie-with-gear hero mark. */
@@ -47,10 +47,10 @@ const SETTINGS_COOKIE_PATH = '/plugin/public/settings-cookie.png';
  * Stable fallbacks pinned to a tag known to contain the logo, used only when the
  * runtime's own origin can't be derived. Bump alongside a runtime re-tag.
  */
-const CDN_BASE = 'https://cdn.jsdelivr.net/gh/thepluginsco/framer-cookie-consent@v0.1.24/plugin/public';
-const LOGO_FALLBACK = `${CDN_BASE}/logo.png`;
-const LOGO_MARK_FALLBACK = `${CDN_BASE}/logo-mark.png`;
-const LOGO_LIGHT_FALLBACK = `${CDN_BASE}/logo-light.png`;
+const CDN_BASE = 'https://cdn.jsdelivr.net/gh/thepluginsco/framer-cookie-consent@v0.1.26/plugin/public';
+const LOGO_FALLBACK = `${CDN_BASE}/logo.svg`;
+const LOGO_MARK_FALLBACK = `${CDN_BASE}/logo-mark.svg`;
+const LOGO_LIGHT_FALLBACK = `${CDN_BASE}/logo-light.svg`;
 const COOKIE_FALLBACK = `${CDN_BASE}/cookie.png`;
 const SETTINGS_COOKIE_FALLBACK = `${CDN_BASE}/settings-cookie.png`;
 

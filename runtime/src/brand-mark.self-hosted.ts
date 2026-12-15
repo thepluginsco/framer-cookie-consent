@@ -33,12 +33,12 @@ function assetUrl(file: string): string {
 
 /** @returns The wordmark PNG shown in the "powered by" credit. */
 export function brandLogoUrl(): string {
-  return assetUrl('logo.png');
+  return assetUrl('logo.svg');
 }
 
 /** @returns The compact brand-mark PNG used in the floating re-open button. */
 export function logoMarkUrl(): string {
-  return assetUrl('logo-mark.png');
+  return assetUrl('logo-mark.svg');
 }
 
 /** @returns The cookie hero PNG shown in the banner. */
@@ -53,5 +53,5 @@ export function settingsCookieMarkUrl(): string {
 
 /** @returns The light wordmark PNG, for dark banner backgrounds. */
 export function brandLightLogoUrl(): string {
-  return assetUrl('logo-light.png');
+  return assetUrl('logo-light.svg');
 }

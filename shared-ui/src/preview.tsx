@@ -9,7 +9,8 @@
 
 import type { CSSProperties } from "react"
 
-import logoUrl from "./assets/logo.png"
+import logoUrl from "./assets/logo.svg"
+import logoLightUrl from "./assets/logo-light.svg"
 import cookieUrl from "./assets/cookie.png"
 import settingsCookieUrl from "./assets/settings-cookie.png"
 import { useHost } from "./host"
@@ -108,7 +109,7 @@ export function PreviewPane({
   const poweredBy = (
     <div style={{ display: "inline-flex", alignItems: "center", gap: 5, lineHeight: 1 }}>
       <span style={{ fontSize: 7.5, fontWeight: 600, textTransform: "uppercase", letterSpacing: ".06em", color: bSub }}>Powered by</span>
-      <img src={logoUrl} alt="Consentful" style={{ height: 14, width: "auto", display: "block" }} />
+      <img src={dark ? logoLightUrl : logoUrl} alt="Consentful" style={{ height: 14, width: "auto", display: "block" }} />
     </div>
   )
 

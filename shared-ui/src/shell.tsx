@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react"
 import type { CSSProperties, ReactNode } from "react"
 
-import logoUrl from "./assets/logo.png"
+import logoUrl from "./assets/logo.svg"
 import { useHost } from "./host"
 import { T, focusRing } from "./tokens"
 import { Button, Icon, HoverButton, Spinner } from "./ui"

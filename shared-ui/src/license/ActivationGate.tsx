@@ -11,7 +11,7 @@
 import { useState } from "react"
 import { PORTAL_API_BASE, PORTAL_DASHBOARD_URL } from "@framer-cookie-consent/shared"
 
-import logoUrl from "../assets/logo.png"
+import logoUrl from "../assets/logo.svg"
 import { T } from "../tokens"
 import { Button } from "../ui"
 import type { LicenseApi } from "./use-license"
