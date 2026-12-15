@@ -18,6 +18,7 @@
 
 import {
   createSubscription,
+  isDevelopmentStore,
   exchangeToken,
   planBySlug,
   readSubscription,
@@ -65,7 +66,8 @@ async function handleBilling(request: Request, env: Env, action: "subscribe" | "
       const body = (await request.json().catch(() => ({}))) as { plan?: unknown };
       const plan = planBySlug(body.plan);
       if (!plan) return json({ error: "Unknown plan." }, 400);
-      return json({ confirmationUrl: await createSubscription(shop, token, plan, benv) });
+      const devStore = await isDevelopmentStore(shop, token);
+      return json({ confirmationUrl: await createSubscription(shop, token, plan, benv, fetch, devStore) });
     }
     const state = await readSubscription(shop, token);
     return json({ ...(await syncToPortal(shop, state, benv)), currentPeriodEnd: state.currentPeriodEnd, test: state.test });

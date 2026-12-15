@@ -151,7 +151,7 @@ export interface BillingEnv {
   PORTAL_API_URL: string
   /** Shared with the portal API (`SHOPIFY_BRIDGE_SECRET` there too). */
   SHOPIFY_BRIDGE_SECRET: string
-  /** "true" until the app is approved and charges are real. */
+  /** "true" makes every charge a test charge. Development stores always get test charges. */
   SHOPIFY_BILLING_TEST?: string
 }
 
@@ -198,6 +198,22 @@ export function returnUrl(shop: string, apiKey: string): string {
 /** Free days before the first charge (plan §18 F6: the 14-day live trial, Shopify-billed). */
 export const SHOPIFY_TRIAL_DAYS = 14
 
+const SHOP_PLAN = `query ShopPlan { shop { plan { partnerDevelopment } } }`
+
+/**
+ * True for Partner development stores (Shopify's app reviewers use these).
+ * They can only accept test charges, so billing uses `test: true` there and
+ * real charges everywhere else. Any error counts as "not a dev store".
+ */
+export async function isDevelopmentStore(shop: string, token: string, fetchImpl: Fetch = fetch): Promise<boolean> {
+  try {
+    const data = await adminGql<{ shop: { plan: { partnerDevelopment: boolean } | null } }>(shop, token, SHOP_PLAN, {}, fetchImpl)
+    return data.shop.plan?.partnerDevelopment === true
+  } catch {
+    return false
+  }
+}
+
 const CREATE = `mutation Create($name: String!, $returnUrl: URL!, $test: Boolean, $trialDays: Int, $lineItems: [AppSubscriptionLineItemInput!]!) {
   appSubscriptionCreate(name: $name, returnUrl: $returnUrl, test: $test, trialDays: $trialDays, lineItems: $lineItems) {
     confirmationUrl
@@ -212,6 +228,7 @@ export async function createSubscription(
   plan: ShopifyPlan,
   env: BillingEnv,
   fetchImpl: Fetch = fetch,
+  devStore = false,
 ): Promise<string> {
   const data = await adminGql<{
     appSubscriptionCreate: { confirmationUrl: string | null; userErrors: { message: string }[] }
@@ -222,7 +239,7 @@ export async function createSubscription(
     {
       name: plan.name,
       returnUrl: returnUrl(shop, env.SHOPIFY_API_KEY),
-      test: env.SHOPIFY_BILLING_TEST === "true",
+      test: devStore || env.SHOPIFY_BILLING_TEST === "true",
       // Shopify only applies trial days once per shop and app.
       trialDays: SHOPIFY_TRIAL_DAYS,
       lineItems: [

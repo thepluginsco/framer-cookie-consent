@@ -98,3 +98,33 @@ describe("shopify billing", () => {
     expect(stateFromWebhook({ app_subscription: { name: "Other app" } })).toBeNull()
   })
 })
+
+describe("development stores get test charges", () => {
+  const gql = (data: unknown) => (async () => new Response(JSON.stringify({ data }), { status: 200 })) as unknown as typeof fetch
+
+  it("detects a Partner development store", async () => {
+    const { isDevelopmentStore } = await import("../apps/shopify-app/src/billing")
+    expect(await isDevelopmentStore("dev.myshopify.com", "t", gql({ shop: { plan: { partnerDevelopment: true } } }))).toBe(true)
+    expect(await isDevelopmentStore("live.myshopify.com", "t", gql({ shop: { plan: { partnerDevelopment: false } } }))).toBe(false)
+  })
+
+  it("treats an API error as a real store", async () => {
+    const { isDevelopmentStore } = await import("../apps/shopify-app/src/billing")
+    const fail = (async () => new Response("no", { status: 500 })) as unknown as typeof fetch
+    expect(await isDevelopmentStore("x.myshopify.com", "t", fail)).toBe(false)
+  })
+
+  it("sends test: true only for dev stores (or the force flag)", async () => {
+    const { createSubscription, SHOPIFY_PLANS } = await import("../apps/shopify-app/src/billing")
+    const seen: boolean[] = []
+    const f = (async (_u: string, init: { body: string }) => {
+      seen.push(JSON.parse(init.body).variables.test)
+      return new Response(JSON.stringify({ data: { appSubscriptionCreate: { confirmationUrl: "https://ok", userErrors: [] } } }), { status: 200 })
+    }) as unknown as typeof fetch
+    const env = { SHOPIFY_API_KEY: "k", SHOPIFY_API_SECRET: "s", PORTAL_API_URL: "https://p", SHOPIFY_BRIDGE_SECRET: "b", SHOPIFY_BILLING_TEST: "false" }
+    await createSubscription("a.myshopify.com", "t", SHOPIFY_PLANS[0]!, env, f, false)
+    await createSubscription("a.myshopify.com", "t", SHOPIFY_PLANS[0]!, env, f, true)
+    await createSubscription("a.myshopify.com", "t", SHOPIFY_PLANS[0]!, { ...env, SHOPIFY_BILLING_TEST: "true" }, f, false)
+    expect(seen).toEqual([false, true, true])
+  })
+})

@@ -16,9 +16,10 @@ directory = "./dist"
 binding = "ASSETS"
 run_worker_first = true
 
-# Shopify Billing (plan P3 #3). SHOPIFY_BILLING_TEST stays "true" until the app
-# is approved on the App Store; Shopify then charges for real.
+# Shopify Billing (plan P3 #3). Development stores (incl. Shopify's reviewers)
+# always get test charges; real stores are charged for real. Set
+# SHOPIFY_BILLING_TEST = "true" only to force test charges everywhere.
 [vars]
 SHOPIFY_API_KEY = "282db98b39f1f6030f32c848bc3d4346"
 PORTAL_API_URL = "https://consentful.theplugins.co"
-SHOPIFY_BILLING_TEST = "true"
+SHOPIFY_BILLING_TEST = "false"
