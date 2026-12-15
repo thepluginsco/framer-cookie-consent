@@ -84,10 +84,13 @@ Removing the banner takes it off your site straight away. Uninstalling the plugi
 
 == Screenshots ==
 
-1. The banner on a live site. Trackers stay off until the visitor chooses.
-2. Scripts tab: pick the trackers that wait for consent.
-3. Consent Mode tab: Google Consent Mode v2 signals, denied by default.
-4. The consent banner with Reject all next to Accept all.
+1. The banner editor with its live preview.
+2. Embed blocking: a video waits behind "Load content" until the visitor allows it.
+3. Google Consent Mode v2 signals, denied by default, and the tags that wait.
+4. Theme gallery: eight looks to start from (paid plans).
+5. The banner in the visitor's language, 29 built in (paid plans).
+6. Presets: save a banner and apply it to your next site (paid plans).
+7. The cloud consent log and the choices visitors see (paid plans).
 
 == Source code ==
 
