@@ -4,7 +4,7 @@ Tags: cookie consent, gdpr, ccpa, cookie banner, consent mode
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.4.4
+Stable tag: 0.4.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,14 +21,14 @@ You design the banner in wp-admin. When you publish, the plugin loads the banner
 * **Embeds held until consent.** Turn on embed blocking and YouTube, Vimeo, TikTok, Instagram, X, Facebook, Spotify, Google Maps and other embeds show a "Load content" placeholder until the visitor allows their category.
 * **Google Consent Mode v2, built in.** Ad and analytics signals are set to denied before Google tags load and updated when a visitor chooses.
 * **Tracker detection.** The plugin reads your list of active plugins to suggest which trackers to manage.
-* **Private.** Visitors' choices stay in their own browser. They are never sent to Consentful's servers.
+* **Private.** Visitors' choices stay in their own browser. They reach Consentful's servers only if you turn on the optional cloud consent log (paid plans).
 
 = Free and paid plans =
 
-Consentful is free on preview and staging sites (localhost, *.local and *.test, WP Engine staging addresses, staging., dev., demo., test. and preview. subdomains, and bare IP addresses), with no key. A live domain needs a plan: activate a license key from [consentful.theplugins.co](https://consentful.theplugins.co) to show the banner there. Sites activated with a free key before 21 November 2026 keep the free banner on their live domain.
+Consentful is free on preview and staging sites (localhost, *.local and *.test, WP Engine staging addresses, staging., dev., demo., test. and preview. subdomains, and bare IP addresses), with no key. When you publish on a live domain without a plan, the basic banner shows for 14 days while you choose one. After that, a live domain needs a plan: upgrade or sign in from the plugin, or paste a license key from [consentful.theplugins.co](https://consentful.theplugins.co). Sites activated with a free key before 21 November 2026 keep the free banner on their live domain.
 
 * **Free (preview and staging sites):** GDPR and CCPA consent, Google Consent Mode v2, script and embed blocking by category, and a Consentful-branded bottom bar with the standard English wording and the four standard categories.
-* **Paid plans:** every layout and theme, your own wording in 29 languages, custom categories, custom CSS (scoped to the banner; it can't load anything from other sites), geo-targeting (automatic opt-in or opt-out by region), a preference center with per-service toggles, multiple languages, A/B consent-rate testing, consent insights, a cookie- and privacy-policy generator, a WCAG 2.1 AA accessibility check, plus extra sites on any paid plan ($5/month or $49/year each). Every plan shows a small "Powered by Consentful" credit.
+* **Paid plans:** every layout and theme, your own wording in 29 languages, custom categories, custom CSS (scoped to the banner; it can't load anything from other sites), geo-targeting (automatic opt-in or opt-out by region), a preference center with per-service toggles, multiple languages, A/B consent-rate testing, consent insights, a theme gallery, saved presets, an optional cloud consent log, a cookie- and privacy-policy generator, a WCAG 2.1 AA accessibility check, plus extra sites on any paid plan ($5/month or $49/year each). Every plan shows a small "Powered by Consentful" credit.
 
 Consentful is an independent product of The Plugins Company. It is not affiliated with, endorsed by or sponsored by Google, Meta or Hotjar.
 
@@ -38,9 +38,14 @@ Consentful is an independent product of The Plugins Company. It is not affiliate
 
 The plugin uses Consentful's licensing service at consentful.theplugins.co, operated by The Plugins Company.
 
-* **From wp-admin:** when you activate a key, and again when the settings screen opens to re-check it, the plugin sends your license key and your site's domain. No site content is sent.
+* **License key:** when you activate a key, and again when the settings screen opens to re-check it, the plugin sends your license key and your site's domain. No site content is sent.
+* **14-day live trial:** when you press Publish on a live domain with no key, the plugin requests a free trial key. It sends your site's domain, a random install id and a hash of basic browser details (such as browser version, language, screen size and time zone), which limits repeat trials.
+* **Account (optional):** if you upgrade or sign in from the plugin, it sends the email address you enter, or opens the sign-in page in your browser. Payment happens on our checkout page, not in WordPress.
+* **Presets (optional, paid plans):** when you save a banner as a preset, its settings are stored in your Consentful account so you can apply them to another site.
+* **Usage data (off unless you turn it on):** "Share anonymous usage data" on the License tab sends which features you use, with the plugin version, your language, a random install id and your license key if you have one. No site content or visitor data.
 * **When you deactivate (optional answer):** Deactivate asks why, in one tap. If you pick a reason, the plugin sends only that reason code, the plugin version and an anonymous install id. Your domain and site content are not sent. "Prefer not to say" sends nothing.
-* **From your site:** the banner sends your site's domain to check which plan is active, and loads its language packs and images from cdn.jsdelivr.net. Visitors' consent choices are never sent.
+* **From your site:** the banner sends your site's domain to check which plan is active, and loads its language packs and images from cdn.jsdelivr.net.
+* **Cloud consent log (off unless you turn it on, paid plans):** the banner sends a receipt of each visitor's choice: the categories and services allowed, the time, your site's address, your privacy policy link, the browser language and a random receipt id. It contains no IP address, cookie or visitor id.
 * [Terms of Service](https://consentful.theplugins.co/terms), [Privacy Policy](https://consentful.theplugins.co/privacy).
 
 = Google tag (gtag.js), only if you enable it =
@@ -64,7 +69,7 @@ Consentful blocks and unblocks the third-party scripts **you** list in the plugi
 
 = Is it free? =
 
-It is free on preview and staging sites, with no key. A live domain needs a plan from consentful.theplugins.co. Sites activated with a free key before 21 November 2026 keep the free banner on their live domain.
+It is free on preview and staging sites, with no key. A live domain gets the basic banner for 14 days after you publish, then needs a plan from consentful.theplugins.co. Sites activated with a free key before 21 November 2026 keep the free banner on their live domain.
 
 = Do I need to set anything up in Google Tag Manager? =
 
@@ -76,7 +81,7 @@ Yes, a small credit on every plan, free and paid.
 
 = Where are visitors' choices stored? =
 
-In the visitor's own browser. Consentful's servers do not receive them.
+In the visitor's own browser. Consentful's servers receive them only if you turn on the optional cloud consent log (paid plans).
 
 = What happens when I remove the banner or uninstall the plugin? =
 
@@ -99,6 +104,18 @@ The admin screen (`assets/consentful-admin.js`) and the banner script (`assets/r
 Bundled fonts: Plus Jakarta Sans and JetBrains Mono (SIL Open Font License 1.1), Material Symbols (Apache License 2.0).
 
 == Changelog ==
+
+= 0.4.5 =
+* New: theme gallery with eight ready-made banner looks (paid plans).
+* New: presets. Save a banner and apply it to your other sites (paid plans).
+* New: optional cloud consent log, off by default (paid plans).
+* New: sign in or upgrade inside the plugin. Your plan is applied without copying a key.
+* New: scan your published site for known trackers from the Scripts tab.
+* New: advanced Google Consent Mode, server-side Google Tag Manager address and optional IAB TCF support, all off by default.
+* New: publish on a live domain without a plan and the basic banner shows for 14 days while you choose one.
+* New: an optional one-tap question when you deactivate. "Prefer not to say" sends nothing.
+* Anonymous usage data is off unless you turn it on (License tab).
+* Fix: the "Powered by" logo now shows on dark banners.
 
 = 0.4.4 =
 * Free on preview and staging sites with no key; a live domain needs a plan. Sites activated with a free key before 21 November 2026 keep the free banner on their live domain.
@@ -141,6 +158,9 @@ Bundled fonts: Plus Jakarta Sans and JetBrains Mono (SIL Open Font License 1.1),
 * First release.
 
 == Upgrade Notice ==
+
+= 0.4.5 =
+Theme gallery, presets, in-plugin sign-in, tracker scanning and a fix for the logo on dark banners.
 
 = 0.4.4 =
 A live domain now needs a plan; preview and staging sites stay free. Sites activated with a free key before 21 November 2026 are not affected.

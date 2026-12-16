@@ -3,7 +3,7 @@ Contributors: thepluginsco
 Requires at least: 6.5
 Requires PHP: 7.4
 Requires Plugins: consentful
-Stable tag: 0.3.0
+Stable tag: 0.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -34,13 +34,19 @@ License activation contacts the Consentful licensing service (consentful.theplug
 
 * Sent: your license key and your site's domain name.
 * When: only when you activate or re-check a key in wp-admin (the License tab also re-checks a saved key when you open the settings screen).
-* Never sent: visitor data or consent choices. Your published site does not contact Consentful.
+* From your site: the banner sends your site's domain to check which plan is active.
+* Optional, off unless you turn them on: anonymous usage data (License tab) and the cloud consent log, which sends a receipt of each visitor's choice with no IP address, cookie or visitor id.
+* Optional: signing in sends the email address you enter; saving a preset stores its banner settings in your account.
 
 Terms: https://consentful.theplugins.co/terms. Privacy: https://consentful.theplugins.co/privacy.
 
 Optional geo and analytics endpoints (paid features, off by default) are Cloudflare Workers you deploy on your own account. With no endpoint set, nothing is sent.
 
 == Changelog ==
+
+= 0.3.1 =
+* Theme gallery, presets, cloud consent log and in-plugin sign-in, matching Consentful 0.4.5.
+* Anonymous usage data is off unless you turn it on.
 
 = 0.3.0 =
 * First release as a separate add-on. Pro features moved out of the WordPress.org plugin.

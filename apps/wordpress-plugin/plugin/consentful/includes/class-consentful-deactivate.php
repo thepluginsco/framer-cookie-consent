@@ -24,7 +24,9 @@ class Consentful_Deactivate {
 
 	public function register() {
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
-		add_action( 'admin_footer-plugins.php', array( $this, 'render' ) );
+		// Not `admin_footer-plugins.php`: that runs after the footer scripts, so the
+		// script would look for the dialog before it exists.
+		add_action( 'admin_footer', array( $this, 'render' ) );
 	}
 
 	/** Answers, in display order. `none` = Prefer not to say (nothing is sent). */
@@ -68,7 +70,8 @@ class Consentful_Deactivate {
 	}
 
 	public function render() {
-		if ( ! $this->applies() ) {
+		global $pagenow;
+		if ( 'plugins.php' !== $pagenow || ! $this->applies() ) {
 			return;
 		}
 		?>

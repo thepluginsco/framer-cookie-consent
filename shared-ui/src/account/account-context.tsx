@@ -111,6 +111,22 @@ function lsSet(k: string, v: string): void {
     /* ignore */
   }
 }
+/**
+ * Are usage events on? WordPress.org allows tracking only after the user opts
+ * in, so there the switch starts off; elsewhere it starts on.
+ */
+export function usageDataOn(platform: string, saved: string | null): boolean {
+  return platform === "wordpress" ? saved === "0" : saved !== "1"
+}
+
+/**
+ * Platforms whose store rules want popups, sign-ups and state changes only
+ * after a direct user action, never when the editor opens.
+ */
+export function waitsForPublish(platform: string): boolean {
+  return platform === "webflow" || platform === "wordpress"
+}
+
 const today = () => new Date().toISOString().slice(0, 10)
 
 export function AccountProvider({ lic, children, platform = "framer" }: { lic: LicenseApi | null; children: ReactNode; platform?: string }) {
@@ -132,7 +148,7 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
     void client.sendEvents({ licenseKey: keyRef.current, platform, version: host.runtimeVersion, events })
     if (queue.current.length) timer.current = setTimeout(flush, 500)
   }, [client, host.runtimeVersion, platform])
-  const [analyticsEnabled, setAnalyticsOn] = useState(() => lsGet(ANALYTICS_OFF_KEY) !== "1")
+  const [analyticsEnabled, setAnalyticsOn] = useState(() => usageDataOn(platform, lsGet(ANALYTICS_OFF_KEY)))
   const analyticsOn = useRef(analyticsEnabled)
   const setAnalyticsEnabled = useCallback((on: boolean) => {
     analyticsOn.current = on
@@ -429,12 +445,12 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
     if (lsGet(LIMIT_SEEN_KEY) === mark) return
     lsSet(LIMIT_SEEN_KEY, mark)
     track("limit_reached", { reason: "live_domain", source: "plugin" })
-    // Webflow's Marketplace rules: popups and state changes only after a
+    // Webflow and WordPress.org rules: popups and state changes only after a
     // direct user action, never on load. There the sheet and the live trial
     // wait for the user's Publish click (afterSuccess below).
     // Hosts with their own plans page (Shopify, the embed builders) would be
     // thrown off the setup guide or open a new tab on load: same rule there.
-    if (platform === "webflow" || host.openPlans) return
+    if (waitsForPublish(platform) || host.openPlans) return
     openUpgrade("live_domain_detected")
     startLiveTrial()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -448,7 +464,7 @@ export function AccountProvider({ lic, children, platform = "framer" }: { lic: L
 
   const afterSuccess = useCallback(
     (what: string) => {
-      if (platform === "webflow" && liveDomain) startLiveTrial()
+      if (waitsForPublish(platform) && liveDomain) startLiveTrial()
       if (!lsGet(FIRST_VALUE_KEY)) {
         lsSet(FIRST_VALUE_KEY, new Date().toISOString())
         track("first_value", { action: what })

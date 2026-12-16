@@ -247,7 +247,8 @@ function LicenseBody({ lic }: { lic: LicenseApi }) {
       <div style={{ fontSize: 11, color: T.ink4, lineHeight: 1.5, textAlign: "center" }}>
         Activation sends only your license key and this site's domain to Consentful's licensing service (
         {new URL(PORTAL_API_BASE).host}) when you click Activate, and again to re-check it when the editor opens.
-        {account ? " Signing in sends your email. The plugin also sends anonymous usage events (screens opened, upgrade steps) with a random install id." : ""} No site content leaves the editor.
+        {account ? " Signing in sends your email." : ""}
+        {account?.analyticsEnabled ? " The plugin also sends anonymous usage events (screens opened, upgrade steps) with a random install id." : ""} No site content leaves the editor.
       </div>
     </div>
   )

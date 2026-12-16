@@ -3,7 +3,7 @@
  * Plugin Name:       Consentful Pro
  * Plugin URI:        https://consentful.theplugins.co/docs/platforms/wordpress#pro
  * Description:       Adds the Consentful Pro features to the free Consentful plugin: every banner design, geo-targeting, a preference center with per-service toggles, more languages, A/B testing, consent insights and the policy generator. Needs a paid Consentful license.
- * Version:           0.3.0
+ * Version:           0.3.1
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Requires Plugins:  consentful
@@ -22,15 +22,15 @@
  *
  * License activation sends the license key and the site's domain to the
  * Consentful licensing API (consentful.theplugins.co), and only when the
- * site owner activates or re-checks a key in wp-admin. Visitors' browsers never
- * contact Consentful.
+ * site owner activates or re-checks a key in wp-admin. The published banner sends
+ * the site's domain to check its plan; everything else is optional (readme.txt).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CONSENTFUL_PRO_VERSION', '0.3.0' );
+define( 'CONSENTFUL_PRO_VERSION', '0.3.1' );
 define( 'CONSENTFUL_PRO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CONSENTFUL_PRO_URL', plugin_dir_url( __FILE__ ) );
 

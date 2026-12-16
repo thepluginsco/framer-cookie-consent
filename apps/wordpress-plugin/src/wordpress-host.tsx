@@ -33,6 +33,7 @@ import {
   SettingsContext,
   T,
   Toggle,
+  useAccount,
   useSettingsContext,
   type ConfigUpdater,
   type ConsentfulModel,
@@ -188,6 +189,7 @@ const wordpressPublisher: HostPublisher = {
 function WordPressPublishAction({ m }: { m: ConsentfulModel }) {
   void m
   const { config } = useSettingsContext()
+  const account = useAccount()
   const [busy, setBusy] = useState<null | "publish" | "remove">(null)
   const [note, setNote] = useState(
     wpStore
@@ -219,9 +221,11 @@ function WordPressPublishAction({ m }: { m: ConsentfulModel }) {
       const r = await wordpressPublisher.publish(config)
       if (!r.ok) throw new Error(r.message)
       markPublished(config)
+      // Same follow-up as the header's Publish button (live trial, plans).
+      account?.afterSuccess("publish_banner")
       return r.message
     })
-  }, [config, run])
+  }, [account, config, run])
 
   const remove = useCallback(() => {
     if (!wpStore) return
