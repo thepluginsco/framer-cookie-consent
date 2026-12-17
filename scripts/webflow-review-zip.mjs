@@ -150,6 +150,9 @@ holds the OAuth token is apps/webflow-app/src/worker.ts (Cloudflare Workers).
   the request; otherwise it answers 401 (no token) or 403 (other site, expired,
   forged). Tests: tests/webflow-worker.test.ts.
 - The license key is never sent to, stored by or served from the Worker.
+- Access tokens are deleted once revoked: when Webflow refuses a token during a
+  request, and by an hourly check of stored tokens, since Webflow sends no
+  uninstall event. Tests: "revoked access tokens" in tests/webflow-worker.test.ts.
 - The banner script written to the site is pinned to an immutable release tag
   and carries a Subresource Integrity hash; callers cannot choose the script URL.
 `;

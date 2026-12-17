@@ -41,6 +41,7 @@ import {
   listAuthorizedSiteIds,
   signState,
   verifyState,
+  WEBFLOW_SITES_URL,
 } from "./oauth.js";
 import { WebflowApiClient } from "./webflow-api-client.js";
 
@@ -49,6 +50,12 @@ export interface KVNamespace {
   get(key: string): Promise<string | null>;
   put(key: string, value: string): Promise<void>;
   delete(key: string): Promise<void>;
+  /** Used only by the scheduled token clean-up. */
+  list?(options: { prefix?: string; limit?: number; cursor?: string }): Promise<{
+    keys: { name: string }[];
+    list_complete: boolean;
+    cursor?: string;
+  }>;
 }
 
 /** Environment bindings the Worker expects (set as Wrangler secrets/vars). */
@@ -131,7 +138,68 @@ export default {
       return json({ error: "internal_error" }, 500, corsHeaders(origin));
     }
   },
+
+  /** Hourly (see wrangler.toml): delete access tokens users have revoked. */
+  async scheduled(_event: unknown, env: Env): Promise<void> {
+    await sweepRevokedTokens(env);
+  },
 };
+
+/** Sites checked per scheduled run: two Webflow calls each at most, under the 50-subrequest limit. */
+const SWEEP_BATCH = 20;
+const SWEEP_CURSOR_KEY = "sweep:cursor";
+
+/**
+ * Ask Webflow whether a stored access token still works for its site. Only a
+ * definite answer counts as revoked: a 401, or a site that is no longer among
+ * the sites the token covers. Outages and rate limits are "unknown".
+ */
+export async function checkStoredToken(
+  accessToken: string,
+  siteId: string,
+  fetchImpl: typeof fetch,
+): Promise<"live" | "revoked" | "unknown"> {
+  try {
+    const res = await fetchImpl(`${WEBFLOW_SITES_URL}/${encodeURIComponent(siteId)}`, {
+      headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/json" },
+    });
+    if (res.ok) return "live";
+    if (res.status === 401) return "revoked";
+    if (res.status !== 403 && res.status !== 404) return "unknown";
+    const sites = await listAuthorizedSiteIds(accessToken, fetchImpl);
+    return sites.includes(siteId) ? "live" : "revoked";
+  } catch {
+    return "unknown";
+  }
+}
+
+/** Delete a site's stored token if Webflow says it is revoked. Returns true when it was. */
+async function dropTokenIfRevoked(accessToken: string, siteId: string, env: Env): Promise<boolean> {
+  const fetchImpl = env.fetchImpl ?? fetch.bind(globalThis);
+  if ((await checkStoredToken(accessToken, siteId, fetchImpl)) !== "revoked") return false;
+  // The user may have reconnected meanwhile: never delete a newer token.
+  if ((await env.TOKENS.get(`token:${siteId}`)) === accessToken) await env.TOKENS.delete(`token:${siteId}`);
+  return true;
+}
+
+/**
+ * Webflow sends no event when an app is uninstalled or its access revoked, so
+ * stored tokens are re-checked in rotating batches and deleted once revoked.
+ */
+export async function sweepRevokedTokens(env: Env): Promise<void> {
+  if (!env.TOKENS.list) return;
+  const cursor = await env.TOKENS.get(SWEEP_CURSOR_KEY);
+  const batch = await env.TOKENS.list({ prefix: "token:", limit: SWEEP_BATCH, ...(cursor ? { cursor } : {}) });
+
+  // Move on before checking, so one failing batch can't stall the rotation.
+  if (!batch.list_complete && batch.cursor) await env.TOKENS.put(SWEEP_CURSOR_KEY, batch.cursor);
+  else if (cursor) await env.TOKENS.delete(SWEEP_CURSOR_KEY);
+
+  for (const { name } of batch.keys) {
+    const token = await env.TOKENS.get(name);
+    if (token) await dropTokenIfRevoked(token, name.slice("token:".length), env);
+  }
+}
 
 /**
  * Redirect the user to Webflow's OAuth consent screen. `site` is optional: the
@@ -230,7 +298,7 @@ async function handleStatus(request: Request, url: URL, env: Env, origin: string
   if (!idToken) return json({ error: "missing_id_token" }, 401, cors);
   const token = await env.TOKENS.get(`token:${site}`);
   if (!token) return json({ connected: false }, 200, cors);
-  const denied = await verifySiteUser(idToken, token, site, env, cors);
+  const denied = await verifySiteUser(idToken, token, site, env, cors, () => json({ connected: false }, 200, cors));
   if (denied) return denied;
   return json({ connected: true }, 200, cors);
 }
@@ -275,6 +343,11 @@ export function bearerToken(request: Request): string | null {
 /**
  * Check that `idToken` belongs to an authorized Designer user of `siteId`.
  * Returns null when it does, or the 403 response to send when it doesn't.
+ *
+ * Webflow refuses the lookup both for a bad ID token and when OUR access token
+ * was revoked. So on a refusal the access token is checked on its own, and only
+ * if that is revoked is it deleted and the site reported as not connected. A
+ * forged ID token alone can never disconnect a site.
  */
 async function verifySiteUser(
   idToken: string,
@@ -282,10 +355,13 @@ async function verifySiteUser(
   siteId: string,
   env: Env,
   cors: Record<string, string>,
+  notConnected: () => Response = () => json({ error: "not_connected" }, 401, cors),
 ): Promise<Response | null> {
   const fetchImpl = env.fetchImpl ?? fetch.bind(globalThis);
   const resolvedSite = await resolveIdTokenSite(idToken, accessToken, fetchImpl);
-  return resolvedSite === siteId ? null : json({ error: "invalid_id_token" }, 403, cors);
+  if (resolvedSite === siteId) return null;
+  if (resolvedSite === null && (await dropTokenIfRevoked(accessToken, siteId, env))) return notConnected();
+  return json({ error: "invalid_id_token" }, 403, cors);
 }
 
 /**

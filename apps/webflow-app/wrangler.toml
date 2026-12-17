@@ -16,6 +16,10 @@ main = "src/worker.ts"
 compatibility_date = "2026-01-01"
 
 # Public/build-time vars (secrets go via `wrangler secret put`).
+# Hourly: delete stored access tokens that users have revoked (worker.ts, `scheduled`).
+[triggers]
+crons = ["17 * * * *"]
+
 [vars]
 WEBFLOW_CLIENT_ID = "a6d1100a7f83b97e69f9ffaeea275795fa715fb763ba7180f1fce0224b36e648"
 WEBFLOW_REDIRECT_URI = "https://consentful-connect.thepluginsco.workers.dev/callback"

@@ -11,7 +11,7 @@
 import { describe, expect, it } from "vitest";
 import { signState, verifyState } from "../apps/webflow-app/src/oauth.js";
 import { mergeConfig, parse, serialize } from "@framer-cookie-consent/shared";
-import worker, { storableConfig, type Env, type KVNamespace } from "../apps/webflow-app/src/worker.js";
+import worker, { checkStoredToken, storableConfig, sweepRevokedTokens, type Env, type KVNamespace } from "../apps/webflow-app/src/worker.js";
 
 /** In-memory KV standing in for the Cloudflare binding. */
 function memoryKV(seed: Record<string, string> = {}): KVNamespace {
@@ -20,6 +20,13 @@ function memoryKV(seed: Record<string, string> = {}): KVNamespace {
     get: async (k) => store.get(k) ?? null,
     put: async (k, v) => void store.set(k, v),
     delete: async (k) => void store.delete(k),
+    list: async ({ prefix = "", limit = 1000, cursor }) => {
+      const names = [...store.keys()].filter((k) => k.startsWith(prefix)).sort();
+      const after = cursor ? names.filter((k) => k > cursor) : names;
+      const keys = after.slice(0, limit).map((name) => ({ name }));
+      const done = after.length <= limit;
+      return { keys, list_complete: done, ...(done ? {} : { cursor: keys[keys.length - 1]!.name }) };
+    },
   };
 }
 
@@ -305,6 +312,105 @@ describe("Worker routing", () => {
       expect(noStore.status).toBe(404);
       const missingSite = await worker.fetch(authed("https://worker.example/api/config", "jwt-site_9"), env());
       expect(missingSite.status).toBe(400);
+    });
+  });
+
+  describe("revoked access tokens", () => {
+    /**
+     * Fake Webflow where each access token covers the listed sites. A token not
+     * listed is revoked (401 everywhere), and then no ID token resolves.
+     */
+    function fakeWebflow(tokens: Record<string, string[]>, outage?: number) {
+      return (async (input: string, init?: RequestInit) => {
+        const url = String(input);
+        const sites = tokens[new Headers(init?.headers).get("Authorization")!.slice(7)];
+        if (outage) return new Response("down", { status: outage });
+        if (!sites) return new Response("{}", { status: 401 });
+        if (url.endsWith("/token/resolve")) {
+          const { idToken } = JSON.parse(String(init?.body)) as { idToken: string };
+          return idToken.startsWith("jwt-")
+            ? new Response(JSON.stringify({ siteId: idToken.slice(4) }))
+            : new Response("invalid", { status: 401 });
+        }
+        if (url.endsWith("/v2/sites")) return new Response(JSON.stringify({ sites: sites.map((id) => ({ id })) }));
+        return new Response("{}", { status: sites.includes(url.split("/").pop()!) ? 200 : 404 });
+      }) as unknown as typeof fetch;
+    }
+
+    it("deletes the token and reports not connected when access was revoked", async () => {
+      const tokens = memoryKV({ "token:site_9": "dead" });
+      const res = await worker.fetch(
+        authed("https://worker.example/api/status?site=site_9", "jwt-site_9"),
+        makeEnv({ TOKENS: tokens, fetchImpl: fakeWebflow({}) }),
+      );
+      expect(await res.json()).toEqual({ connected: false });
+      expect(await tokens.get("token:site_9")).toBeNull();
+    });
+
+    it("answers 401 not_connected on a write once access was revoked", async () => {
+      const tokens = memoryKV({ "token:site_9": "dead" });
+      const res = await worker.fetch(
+        new Request("https://worker.example/api/remove", {
+          method: "POST",
+          headers: { Authorization: "Bearer jwt-site_9" },
+          body: JSON.stringify({ siteId: "site_9" }),
+        }),
+        makeEnv({ TOKENS: tokens, fetchImpl: fakeWebflow({}) }),
+      );
+      expect(res.status).toBe(401);
+      expect(await res.json()).toEqual({ error: "not_connected" });
+      expect(await tokens.get("token:site_9")).toBeNull();
+    });
+
+    it("a forged ID token cannot disconnect a site whose token still works", async () => {
+      const tokens = memoryKV({ "token:site_9": "tok" });
+      const res = await worker.fetch(
+        authed("https://worker.example/api/status?site=site_9", "forged"),
+        makeEnv({ TOKENS: tokens, fetchImpl: fakeWebflow({ tok: ["site_9"] }) }),
+      );
+      expect(res.status).toBe(403);
+      expect(await tokens.get("token:site_9")).toBe("tok");
+    });
+
+    it("treats outages and rate limits as unknown, never as revoked", async () => {
+      for (const status of [429, 500, 503]) {
+        expect(await checkStoredToken("tok", "site_9", fakeWebflow({ tok: ["site_9"] }, status))).toBe("unknown");
+      }
+      const offline = (async () => { throw new Error("offline"); }) as unknown as typeof fetch;
+      expect(await checkStoredToken("tok", "site_9", offline)).toBe("unknown");
+    });
+
+    it("the scheduled clean-up deletes only revoked tokens", async () => {
+      const tokens = memoryKV({ "token:a": "dead", "token:b": "tok", "token:c": "tok" });
+      // `tok` still works, but its user removed the app's access to site c.
+      const env = makeEnv({ TOKENS: tokens, fetchImpl: fakeWebflow({ tok: ["b"] }) });
+      await worker.scheduled({}, env);
+      expect(await tokens.get("token:a")).toBeNull();
+      expect(await tokens.get("token:b")).toBe("tok");
+      expect(await tokens.get("token:c")).toBeNull();
+    });
+
+    it("works through every site over several runs, then starts again", async () => {
+      const ids = Array.from({ length: 45 }, (_, i) => `s${String(i).padStart(2, "0")}`);
+      const tokens = memoryKV(Object.fromEntries(ids.map((id) => [`token:${id}`, "dead"])));
+      const env = makeEnv({ TOKENS: tokens, fetchImpl: fakeWebflow({}) });
+      const left = async () => (await tokens.list!({ prefix: "token:" })).keys.length;
+      await sweepRevokedTokens(env);
+      expect(await left()).toBe(25);
+      await sweepRevokedTokens(env);
+      await sweepRevokedTokens(env);
+      expect(await left()).toBe(0);
+      expect(await tokens.get("sweep:cursor")).toBeNull();
+    });
+
+    it("keeps a newer token when the user reconnects during the check", async () => {
+      const tokens = memoryKV({ "token:site_9": "dead" });
+      const impl = (async () => {
+        await tokens.put("token:site_9", "new");
+        return new Response("{}", { status: 401 });
+      }) as unknown as typeof fetch;
+      await sweepRevokedTokens(makeEnv({ TOKENS: tokens, fetchImpl: impl }));
+      expect(await tokens.get("token:site_9")).toBe("new");
     });
   });
 
